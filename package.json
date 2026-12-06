@@ -23,16 +23,16 @@
     "readme:facts": "OMSETT_WRITE_README=1 vitest run scripts/readme-facts.test.ts"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.11.0",
+    "@axe-core/playwright": "^4.14.1",
     "@nuxt/eslint-config": "^1.17.0",
     "@omsett/detect": "workspace:*",
     "@omsett/engines": "workspace:*",
     "@omsett/registry": "workspace:*",
     "@playwright/test": "^1.65.1",
     "@types/node": "^24.0.0",
-    "eslint": "^10.0.0",
+    "eslint": "^10.16.0",
     "prettier": "^3.0.0",
     "typescript": "^5.9.0",
-    "vitest": "^5.0.0"
+    "vitest": "^5.1.2"
   }
 }
