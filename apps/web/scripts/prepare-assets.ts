@@ -38,7 +38,7 @@ await mkdir(fontsDir, { recursive: true })
 await mkdir(generatedDir, { recursive: true })
 
 for (const name of await readdir(enginesDir)) {
-  if (name !== 'README.md') await rm(join(enginesDir, name))
+  if (name !== 'README.md') await rm(join(enginesDir, name), { force: true })
 }
 
 // The typefaces a PDF falls back on for other scripts, a piece at a time. The same faces as
@@ -64,7 +64,7 @@ async function scriptFace(id: string) {
   const piecesPath = join(enginesDir, `noto-sans-${id}.pieces.tmp`)
   await writeFile(piecesPath, JSON.stringify(pieces))
   const made = { ranges: await hashed(listPath, `noto-sans-${id}.ranges`, 'json'), pieces: await hashed(piecesPath, `noto-sans-${id}.pieces`, 'json') }
-  await rm(piecesPath)
+  await rm(piecesPath, { force: true })
   return made
 }
 
@@ -292,7 +292,7 @@ const fonts: Array<[pkg: string, file: string]> = [
   ['@fontsource/inter', 'inter-latin-500-normal.woff2'],
   ['@fontsource/inter', 'inter-latin-700-normal.woff2'],
 ]
-for (const stale of await readdir(fontsDir)) await rm(join(fontsDir, stale))
+for (const stale of await readdir(fontsDir)) await rm(join(fontsDir, stale), { force: true })
 for (const [pkg, file] of fonts) {
   const source = join(dirname(fromWeb.resolve(`${pkg}/package.json`)), 'files', file)
   await copyFile(source, join(fontsDir, file))

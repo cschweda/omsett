@@ -27,6 +27,14 @@ pictures now come through to Markdown, the pictures in a folder beside it.
 - **A quieter top.** The navigation carries About, Settings, GitHub and the theme; Trust,
   Technical details, What's new and Security are in the footer. What's new is one line, and the
   wordmark is smaller.
+- **Deploys that start together wait their turn.** Several pushes at once started several builds
+  in one checkout, and one failed on a file another had just removed. The publish script now
+  takes a lock, and clearing old files no longer fails on one already gone.
+- **The server can no longer be stopped by a name it cannot look up.** The rules that pass visit
+  counts and accessibility checks on now look up the far end when a request comes, not when nginx
+  starts. On 4 December 2026 a name that could not be found at startup stopped nginx and every
+  site on the server for nearly seven hours. The site's nginx configuration needs a `resolver`
+  line for this (`docs/deploy-digitalocean.md`).
 
 ### Added
 

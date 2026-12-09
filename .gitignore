@@ -29,3 +29,6 @@ __pycache__/
 
 # Books lent for local testing. They are other people's work and are never committed.
 docs/ebooks/
+
+# Held by scripts/publish-static.sh while a deploy runs.
+/.publish.lock

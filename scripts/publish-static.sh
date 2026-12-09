@@ -20,6 +20,15 @@ release="$site/releases/$stamp"
 
 cd "$repo"
 
+# One publish at a time. Pushes that land together start deploys together, and two builds in
+# one checkout delete each other's files (9 December 2026: five merges in a minute, and a build
+# failed on an engine file the other had just removed). A second deploy waits, then builds what
+# is checked out by then, which is the newest. `flock` is Linux's; elsewhere there is no wait.
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$site/.publish.lock"
+  flock 9
+fi
+
 # Use the Node version named in .nvmrc when nvm is installed; otherwise whatever `node` is.
 # nvm only changes this shell, so other sites on the same server keep the Node they run on.
 NVM_DIR=${NVM_DIR:-$HOME/.nvm}
