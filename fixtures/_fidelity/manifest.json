@@ -1,0 +1,92 @@
+[
+  {
+    "file": "list-definitions-dropped.docx",
+    "expect": "list-definitions-dropped.md",
+    "why": "Word, tidying its lists, can drop their definitions and keep the paragraphs that refer to them. It still draws them as numbered lists, each counted apart. Seen in a real notice of funding."
+  },
+  {
+    "file": "empty-paragraphs-between-items.docx",
+    "expect": "empty-paragraphs-between-items.md",
+    "why": "Authors put an empty paragraph between list items for spacing. The list goes on across it; split, it would come out as two lists numbered 1. and 2)."
+  },
+  {
+    "file": "list-continues-after-a-table.docx",
+    "expect": "list-continues-after-a-table.md",
+    "why": "A numbered list interrupted by a table goes on counting after it, as Word draws it."
+  },
+  {
+    "file": "nested-and-restarted-lists.docx",
+    "expect": "nested-and-restarted-lists.md",
+    "why": "Levels of a list mix numbers, letters and bullets; a second list of the same pattern starts again at 1."
+  },
+  {
+    "file": "bullets-drawn-from-symbol-fonts.docx",
+    "expect": "bullets-drawn-from-symbol-fonts.md",
+    "why": "Word's bullets are letters of the Symbol and Wingdings typefaces, which mean nothing as text. They are bullets, and no letter of theirs is written."
+  },
+  {
+    "file": "numbering-typed-by-hand.docx",
+    "expect": "numbering-typed-by-hand.md",
+    "why": "Numbers and bullets typed as text, not made by Word. They are text, and must stay text in Markdown, where '1.' and '-' at the start of a line would make a list."
+  },
+  {
+    "file": "heading-with-a-line-break.docx",
+    "expect": "heading-with-a-line-break.md",
+    "why": "A heading and the sentence under it typed as one paragraph, with a line break between. A Markdown heading cannot hold a break; the heading ends there. Seen in a real notice of funding."
+  },
+  {
+    "file": "spaces-inside-bold-and-italic.docx",
+    "expect": "spaces-inside-bold-and-italic.md",
+    "why": "Word puts the space next to a bold or slanted word inside the mark as often as outside. Markdown cannot begin or end a mark with a space."
+  },
+  {
+    "file": "text-that-looks-like-markdown.docx",
+    "expect": "text-that-looks-like-markdown.md",
+    "why": "Characters that mean something in Markdown, used as plain text. They must come out as the same text, not as emphasis, links, code or tags."
+  },
+  {
+    "file": "spaces-and-hyphens-of-word.docx",
+    "expect": "spaces-and-hyphens-of-word.md",
+    "why": "Word's own non-breaking hyphen, optional hyphen, non-breaking space and tab are special marks, not letters. They are written as the text they show."
+  },
+  {
+    "file": "line-breaks-inside-a-list-item.docx",
+    "expect": "line-breaks-inside-a-list-item.md",
+    "why": "A list item of several lines, made with line breaks. They stay inside the item."
+  },
+  {
+    "file": "a-field-inside-a-heading.docx",
+    "expect": "a-field-inside-a-heading.md",
+    "why": "A heading holding a field (a number Word works out). What Word shows is kept, and the instruction is not."
+  },
+  {
+    "file": "hidden-text-in-a-list.docx",
+    "expect": "hidden-text-in-a-list.md",
+    "why": "A list item hidden entirely, and one hidden in part. The hidden item leaves no empty bullet, and the hidden words do not come out."
+  },
+  {
+    "file": "merged-cells.docx",
+    "expect": "merged-cells.md",
+    "why": "Cells merged across columns and down rows. Markdown's tables cannot merge; every row keeps its columns, and no words are lost or repeated in the wrong place."
+  },
+  {
+    "file": "a-table-inside-a-table.docx",
+    "expect": "a-table-inside-a-table.md",
+    "why": "A table inside a cell of another, as forms are built. Markdown cannot nest tables; the inner one's words stay in their cell, row by row."
+  },
+  {
+    "file": "a-table-with-no-header-row.docx",
+    "expect": "a-table-with-no-header-row.md",
+    "why": "A table whose first row is not marked as headers, as most are. Markdown's tables must have one; the first row is taken."
+  },
+  {
+    "file": "several-paragraphs-in-a-cell.docx",
+    "expect": "several-paragraphs-in-a-cell.md",
+    "why": "A cell of several paragraphs and a list. A Markdown cell holds one line; they are kept apart with line breaks."
+  },
+  {
+    "file": "links-in-every-form.docx",
+    "expect": "links-in-every-form.md",
+    "why": "A link by relationship, a link made by a field, a link whose words are its address, and a link styled but going nowhere."
+  }
+]

@@ -273,6 +273,7 @@ async function htmlToMarkdown(text: string, pictures: Pictures = 'inside', files
     .use(liftUnknown, sanitize.defaultSchema)
     .use(sanitize.default, { ...withPictures(sanitize.defaultSchema), clobberPrefix: 'user-content-' })
     .use(onlyPictures)
+    .use(nestedTablesAsLines)
     .use(picturesAs, pictures, files)
     .use(toMarkdown.default, { handlers: MARKDOWN_HANDLERS as never })
     .use(gfm.default)
@@ -552,6 +553,54 @@ function withPictures<T extends object>(schema: T): T {
   const protocols = (schema as { protocols?: Record<string, readonly string[]> | null }).protocols ?? {}
   return { ...schema, clobberPrefix: '', protocols: { ...protocols, src: [...(protocols.src ?? []), 'data'] } }
 }
+/**
+ * A table inside a table's cell, as forms are built, cannot be written in Markdown, whose cells
+ * hold one line. Left to rehype-remark it became its bare text, a tab between cells and a line
+ * end written as `&#xA;`. It is written as one line to a row instead, its cells kept apart by
+ * a bar, and the lines kept apart by the line breaks a cell can hold. Innermost first.
+ */
+function nestedTablesAsLines() {
+  const element = (tagName: string, children: Tree[]): Tree => ({ type: 'element', tagName, properties: {}, children }) as Tree
+  /** A cell's words on one line: its paragraphs run on, a line break between each. */
+  const inline = (cell: Tree): Tree[] => {
+    const out: Tree[] = []
+    for (const child of cell.children ?? []) {
+      if (child.type === 'element' && (child.tagName === 'p' || child.tagName === 'div')) {
+        if (out.length > 0) out.push(element('br', []))
+        out.push(...(child.children ?? []))
+      } else out.push(child)
+    }
+    return out
+  }
+  const rows = (table: Tree): Tree[] => {
+    const found: Tree[] = []
+    for (const part of table.children ?? []) {
+      if (part.tagName === 'tr') found.push(part)
+      else if (part.tagName === 'thead' || part.tagName === 'tbody' || part.tagName === 'tfoot') found.push(...(part.children ?? []).filter((row) => row.tagName === 'tr'))
+    }
+    return found
+  }
+  return (tree: Tree) => {
+    const nested: Array<{ parent: Tree; table: Tree }> = []
+    const pending: Array<{ node: Tree; inCell: boolean }> = [{ node: tree, inCell: false }]
+    while (pending.length > 0) {
+      const { node, inCell } = pending.pop()!
+      for (const child of node.children ?? []) {
+        if (child.type !== 'element') continue
+        if (child.tagName === 'table' && inCell) nested.push({ parent: node, table: child })
+        pending.push({ node: child, inCell: inCell || child.tagName === 'td' || child.tagName === 'th' })
+      }
+    }
+    for (const { parent, table } of nested.reverse()) {
+      const lines = rows(table).map((row) => {
+        const cells = (row.children ?? []).filter((cell) => cell.tagName === 'td' || cell.tagName === 'th')
+        return element('p', cells.flatMap((cell, i) => [...(i > 0 ? [{ type: 'text', value: ' | ' }] : []), ...inline(cell)]))
+      })
+      parent.children = (parent.children ?? []).flatMap((child) => (child === table ? lines : [child]))
+    }
+  }
+}
+
 function onlyPictures() {
   return (tree: Tree) => {
     const pending = [tree]

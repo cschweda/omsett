@@ -1,0 +1,4 @@
+- A filled bullet
+  - An open bullet
+    - A square bullet
+- Back at the top
