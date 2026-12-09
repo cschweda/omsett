@@ -401,6 +401,11 @@ build by `apps/web/scripts/write-headers.ts`.
 - **A package's "browser" build may assume a page.** Engines run in a worker, which has no
   `document`. `decode-named-character-reference` (under the Markdown parser) did; it is aliased
   to its plain build in `nuxt.config.ts`. Node tests cannot catch this; the browser tests do.
+- **Markdown is written to be edited**, in whatever editor the person uses. Everything written
+  must read back, in a CommonMark reader with GitHub's tables and footnotes, as the page it was
+  written from (`tidyMarkdown` in `markup/index.ts`; tested over every document sample): a heading
+  ends at a line break, and no mark begins or ends with a space. A list Word refers to and does
+  not define is numbered, as Word draws it.
 - **Markdown's pictures go beside it, in a ZIP, by default** (`pictures` on `html → md`:
   `apart`, `inside`, `descriptions`; `picturesAs` in `markup/index.ts`). Only then is a
   conversion asked for Markdown answered with a ZIP; with no pictures it is a plain `.md`. A

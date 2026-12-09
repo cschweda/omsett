@@ -390,16 +390,34 @@ const MARKDOWN_HANDLERS = {
   th: (state: ToMarkdown, node: Element): Md => cell(state, node),
 }
 /**
- * Two things rehype-remark does that a person would not write. A list whose items hold a line
- * and a list inside it is written with a blank line between every item; it is set tight. And a
- * table with no row of headers is given an empty one, since Markdown's tables must have one; its
- * first row is taken as the headers instead, as everyone who writes Markdown does.
+ * What rehype-remark does that a person would not write, or that Markdown cannot say.
+ *
+ * - A list whose items hold a line and a list inside it is written with a blank line between
+ *   every item; it is set tight.
+ * - A table with no row of headers is given an empty one, since Markdown's tables must have one;
+ *   its first row is taken as the headers instead, as everyone who writes Markdown does.
+ * - A heading cannot hold a line break: a heading with one would come out as a paragraph, line
+ *   break and all. Word's authors type a heading and the paragraph under it as one, with a break
+ *   between; the heading ends at the break, and what follows it is a paragraph.
+ * - Emphasis cannot begin or end with a space: `** word**` is not bold, and the space is written
+ *   as `&#x20;` to keep it so. Word puts the space inside as often as not; it is moved outside.
+ *
+ * Worked from the inside out, so that what is moved out of an inner mark reaches the outer one.
  */
 function tidyMarkdown() {
   return (tree: Md) => {
+    const all: Md[] = []
     const pending = [tree]
     while (pending.length > 0) {
       const node = pending.pop()!
+      all.push(node)
+      for (const kid of node.children ?? []) pending.push(kid)
+    }
+    for (const node of all.reverse()) {
+      if (node.children) {
+        marksWithoutEdges(node)
+        if (node.children.some((kid) => kid.type === 'heading')) headingsWithoutBreaks(node)
+      }
       if (node.type === 'list') {
         const items = node.children ?? []
         const tight = items.every((item) => {
@@ -415,9 +433,88 @@ function tidyMarkdown() {
         const empty = (row: Md | undefined) => (row?.children ?? []).every((cell) => (cell.children ?? []).length === 0)
         if (head && next && empty(head)) node.children = node.children!.slice(1)
       }
-      for (const kid of node.children ?? []) pending.push(kid)
     }
   }
+}
+
+const MARKS = new Set(['emphasis', 'strong', 'delete'])
+const isText = (node: Md | undefined): node is Md & { value: string } => node?.type === 'text' && typeof node.value === 'string'
+
+/** Spaces at the edges of a mark, moved to either side of it; a mark of nothing but space, gone. */
+function marksWithoutEdges(parent: Md) {
+  if (!parent.children!.some((kid) => MARKS.has(kid.type))) return
+  const out: Md[] = []
+  for (const kid of parent.children!) {
+    if (!MARKS.has(kid.type)) {
+      out.push(kid)
+      continue
+    }
+    const inside = kid.children ?? []
+    let before = ''
+    let after = ''
+    const first = inside[0]
+    if (isText(first)) {
+      before = /^\s*/.exec(first.value)![0]
+      first.value = first.value.slice(before.length)
+    }
+    const last = inside.at(-1)
+    if (isText(last)) {
+      after = /\s*$/.exec(last.value)![0]
+      last.value = last.value.slice(0, last.value.length - after.length)
+    }
+    kid.children = inside.filter((node) => !(isText(node) && node.value === ''))
+    if (before) out.push({ type: 'text', value: before })
+    if (kid.children.length > 0) out.push(kid)
+    if (after) out.push({ type: 'text', value: after })
+  }
+  parent.children = out
+}
+
+/** A heading ends at its first line break, and what follows it becomes a paragraph. */
+function headingsWithoutBreaks(parent: Md) {
+  const out: Md[] = []
+  for (const kid of parent.children!) {
+    // A break inside a mark inside a heading cannot end it there: it becomes a space.
+    if (kid.type === 'heading') {
+      const pending = (kid.children ?? []).filter((node) => MARKS.has(node.type) || node.type === 'link')
+      while (pending.length > 0) {
+        const mark = pending.pop()!
+        mark.children = (mark.children ?? []).map((node) => (node.type === 'break' ? { type: 'text', value: ' ' } : node))
+        pending.push(...mark.children.filter((node) => MARKS.has(node.type) || node.type === 'link'))
+      }
+    }
+    if (kid.type !== 'heading' || !(kid.children ?? []).some((node) => node.type === 'break')) {
+      out.push(kid)
+      continue
+    }
+    const lines: Md[][] = [[]]
+    for (const node of kid.children ?? []) {
+      if (node.type === 'break') lines.push([])
+      else lines.at(-1)!.push(node)
+    }
+    const filled = lines.filter((line) => line.some((node) => !isText(node) || node.value.trim() !== ''))
+    if (filled.length === 0) continue
+    const [title, ...rest] = filled
+    out.push({ ...kid, children: trimmed(title!) })
+    if (rest.length > 0) {
+      const words: Md[] = []
+      for (const line of rest) {
+        if (words.length > 0) words.push({ type: 'break' })
+        words.push(...trimmed(line))
+      }
+      out.push({ type: 'paragraph', children: words })
+    }
+  }
+  parent.children = out
+}
+
+/** A line without the spaces at its two ends. */
+function trimmed(line: Md[]): Md[] {
+  const first = line[0]
+  if (isText(first)) first.value = first.value.trimStart()
+  const last = line.at(-1)
+  if (isText(last)) last.value = last.value.trimEnd()
+  return line.filter((node) => !(isText(node) && node.value === ''))
 }
 
 function cell(state: ToMarkdown, node: Element): Md {

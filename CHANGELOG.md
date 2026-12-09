@@ -39,6 +39,17 @@ pictures now come through to Markdown, the pictures in a folder beside it.
 
 ### Fixed
 
+- **Markdown that any editor reads back as written.** A heading with a line break in it came out
+  as a paragraph, since a Markdown heading cannot hold one; it now ends at the break, and what
+  follows is a paragraph under it. A space inside the edge of bold or slanted words was written
+  as `&#x20;`; it is moved outside them. A test reads the Markdown of every document sample back
+  and requires the same headings, list items and tables as the page it came from.
+- **Lists Word draws but the file no longer defines.** Word, tidying a document's lists, can
+  drop their definitions and keep the paragraphs that refer to them, and still draws those as
+  numbered lists. They were written as plain paragraphs; they are now numbered lists, as Word
+  shows them.
+- **An empty paragraph between list items no longer ends the list.** A numbered list with a
+  blank line between items came out as several lists, numbered "1." then "2)".
 - **Footnotes and endnotes are kept.** Each becomes a Markdown footnote (`[^1]`), and in a web
   page a numbered note at the end that links back. A note referred to more than once is written
   once. Before, the reference and the note were both dropped.
