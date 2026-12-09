@@ -12,6 +12,7 @@ import { createNodeEngines } from '@omsett/engines/node'
 import { createRouter, deriveEdges, formatById, registry, type Format } from '@omsett/registry'
 import { variantsOf } from './fuzz-variants'
 import { it } from 'vitest'
+import { markdownOf } from '../markdown-zip'
 
 const formatId = process.env.OMSETT_FUZZ_FORMAT!
 const first = process.env.OMSETT_FUZZ_FIRST ?? '0'
@@ -41,7 +42,7 @@ async function convert(blob: Blob, source: Format): Promise<Blob> {
       signal: new AbortController().signal,
       onProgress: () => {},
     })
-    current = outputs[0]!.blob
+    current = (await markdownOf(outputs[0]!, edge.to)).blob
   }
   return current
 }

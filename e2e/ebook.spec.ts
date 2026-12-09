@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 import { describeDownload, expectPrivate, open, watch } from './helpers'
+import { markdownOf } from '../fixtures/markdown-zip'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 const row = (page: import('@playwright/test').Page, label: string) => page.getByTestId('details').locator('dl > div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) })
@@ -69,15 +70,25 @@ for (const [path, to, ending] of [['epub/sample.epub', 'md', 'md'], ['epub/older
     const link = page.getByTestId('download')
     await expect(link).toBeVisible({ timeout: 90_000 })
     const output = await describeDownload(page, () => link.click())
-    expect(output.name).toBe(`${path.split('/')[1]!.split('.')[0]}.${ending}`)
+    // Markdown with pictures comes as a ZIP, the pictures in a folder beside it.
+    expect(output.name).toBe(`${path.split('/')[1]!.split('.')[0]}.${to === 'md' ? 'zip' : ending}`)
     // Markdown is any text at all, and is known only by its name.
     if (to !== 'md') expect(output.found.kind === 'known' && output.found.format.id).toBe(to)
     if (to === 'md') {
-      const text = output.bytes.toString('utf8')
+      const inside = await markdownOf({ name: output.name, format: 'zip', blob: new Blob([output.bytes]) }, 'md')
+      expect(inside.name).toBe('sample.md')
+      const text = await inside.blob.text()
       expect(text).toContain('# The first chapter')
       expect(text).toContain('| Format | Kind |')
-      expect(text).toContain('![A blue square](data:image/png;base64,')
+      expect(text).toContain('![A blue square](images/picture-1.png)')
       expect(text).not.toContain('[]()')
+      // Asked for, the pictures stay inside the one file.
+      await page.getByTestId('markdown-pictures-inside').check()
+      await expect(async () => {
+        const again = await describeDownload(page, () => link.click())
+        expect(again.name).toBe('sample.md')
+        expect(again.bytes.toString('utf8')).toContain('![A blue square](data:image/png;base64,')
+      }).toPass({ timeout: 30_000 })
     }
     if (to === 'html') expect(output.bytes.toString('utf8')).toMatch(/<h1[^>]*>The first chapter<\/h1>/)
     expectPrivate(page, seen)

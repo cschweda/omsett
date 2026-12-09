@@ -401,6 +401,12 @@ build by `apps/web/scripts/write-headers.ts`.
 - **A package's "browser" build may assume a page.** Engines run in a worker, which has no
   `document`. `decode-named-character-reference` (under the Markdown parser) did; it is aliased
   to its plain build in `nuxt.config.ts`. Node tests cannot catch this; the browser tests do.
+- **Markdown's pictures go beside it, in a ZIP, by default** (`pictures` on `html → md`:
+  `apart`, `inside`, `descriptions`; `picturesAs` in `markup/index.ts`). Only then is a
+  conversion asked for Markdown answered with a ZIP; with no pictures it is a plain `.md`. A
+  picture is put in `images/` only if its bytes are the kind it says (`isA`). No route passes
+  through Markdown, so nothing after it ever receives the ZIP. Tests that check Markdown open
+  such a ZIP with `markdownOf` (`fixtures/markdown-zip.ts`), which also holds it to its shape.
 - **Data outputs must be recognisable without a name.** Markdown, Fountain and plain text are
   the three formats that cannot be; the tests give their names, and only theirs. The tests identify every output from
   its bytes alone, so what the data engine writes has to read unmistakably as its format.

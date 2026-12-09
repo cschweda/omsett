@@ -200,7 +200,9 @@ export const capabilities: Capability[] = [
     writes: [{ format: 'html', lossy: false, defaultOptions: { language: 'en' } }],
     priority: 20,
   },
-  { engine: 'markup', tier: 'browser', reads: ['html'], writes: [{ format: 'md', lossy: false }], priority: 20 },
+  // Pictures carried inside a page are put in a folder beside the Markdown, in one ZIP, unless
+  // the person asks for them inside it or for their descriptions only.
+  { engine: 'markup', tier: 'browser', reads: ['html'], writes: [{ format: 'md', lossy: false, defaultOptions: { pictures: 'apart' } }], priority: 20 },
   // A Word document is read to a page and written from one. To and from Markdown is two
   // steps, through the page.
   { engine: 'markup', tier: 'browser', reads: ['docx'], writes: [{ format: 'html', lossy: false }], priority: 20 },

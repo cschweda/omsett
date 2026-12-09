@@ -13,6 +13,8 @@ for (const path of ['pptx/sample.pptx', 'ppt/sample.ppt', 'odp/sample.odp']) {
     await page.locator('[role="radio"][data-format="md"]').click()
     const notes = page.getByTestId('speaker-notes')
     await expect(notes).not.toBeChecked()
+    // One Markdown file, so that its words can be read; pictures in a folder would make a ZIP.
+    await page.getByTestId('markdown-pictures-inside').check()
 
     await page.getByTestId('convert').click()
     const results = page.locator('.result-card')
