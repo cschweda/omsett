@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The one screen, in three numbered moves: files, format, result.
+// The one screen, in three numbered moves: files, format, result. Quiet on purpose: before a
+// file there is only the drop zone; after, a line to add more, the formats, and one Convert.
 const queue = useConversionQueue()
 const engines = useEngines()
 const server = useServerHealth()
@@ -39,7 +40,16 @@ useHead({
 // At once, not as a glide: a page that is still moving when Download is pressed can carry the
 // button out from under the pointer.
 function showResult() {
-  document.getElementById('results-heading')?.scrollIntoView({ block: 'start', behavior: 'auto' })
+  const heading = document.getElementById('results-heading')
+  if (!heading) return
+  const show = () => heading.scrollIntoView({ block: 'start', behavior: 'auto' })
+  show()
+  // What is above the result can still settle for a moment after it arrives (a finished file's
+  // progress goes). Chromium keeps the result where it was put; WebKit does not, and leaves it
+  // just out of sight. So for that moment the result is put back when the page changes size.
+  const settling = new ResizeObserver(show)
+  settling.observe(document.body)
+  setTimeout(() => settling.disconnect(), 1000)
 }
 watch(queue.arrived, async () => {
   await nextTick()
@@ -142,9 +152,7 @@ onBeforeUnmount(() => {
         This copy of Omsett is being served without HTTPS, so some conversions are unavailable.
       </p>
 
-      <StepSection :step="1" title="Files" heading-id="step-files">
-        <DropZone ref="dropZone" @files="queue.add" />
-        <p v-if="queue.notice.value" class="notice" data-testid="notice">{{ queue.notice.value }}</p>
+      <StepSection :step="1" title="Files" heading-id="step-files" stacked>
         <ul v-if="queue.files.value.length" class="rows" aria-label="Files to convert">
           <FileCard
             v-for="entry in queue.files.value"
@@ -154,9 +162,11 @@ onBeforeUnmount(() => {
             @remove="queue.remove"
           />
         </ul>
+        <DropZone ref="dropZone" :compact="queue.files.value.length > 0" @files="queue.add" />
+        <p v-if="queue.notice.value" class="notice" data-testid="notice">{{ queue.notice.value }}</p>
       </StepSection>
 
-      <StepSection :step="2" title="Convert to" heading-id="pick-heading">
+      <StepSection :step="2" title="Convert to" heading-id="pick-heading" stacked>
         <TargetPicker
           :targets="queue.targets.value"
           :model-value="queue.targetId.value"
@@ -165,8 +175,9 @@ onBeforeUnmount(() => {
           :waiting="queue.waiting.value"
           :busy="queue.converting.value"
           @select="queue.select"
-          @convert="queue.convertTo"
         />
+
+        <TargetNotes v-if="queue.selected.value" :target="queue.selected.value" />
 
         <QualityControl
           v-if="queue.quality.value !== null && queue.defaultQuality.value !== null"
@@ -218,7 +229,7 @@ onBeforeUnmount(() => {
 
         <!-- Once there is something to convert this stays at the foot of the window, so that
              it is in sight wherever in the list of formats the choice was made. -->
-        <div class="convert" :class="{ armed: queue.canConvert.value || queue.converting.value }">
+        <div v-if="queue.files.value.length" class="convert" :class="{ armed: queue.canConvert.value || queue.converting.value }">
           <UButton
             size="xl"
             :label="convertLabel"
@@ -260,7 +271,7 @@ onBeforeUnmount(() => {
         </div>
       </StepSection>
 
-      <StepSection v-if="queue.results.value.length" :step="3" title="Result" heading-id="results-heading">
+      <StepSection v-if="queue.results.value.length" :step="3" title="Result" heading-id="results-heading" stacked>
         <ul class="rows" aria-label="Converted files">
           <ResultCard
             v-for="result in queue.results.value"
@@ -293,18 +304,19 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* The wordmark is the one loud thing on the page. Everything under it is quiet. */
+/* The wordmark is the one loud thing on the page, and no larger than it needs to be: the drop
+   zone under it is what the page is for. */
 .masthead {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--gutter);
   align-items: end;
-  padding-bottom: 2.5rem;
+  padding-bottom: 1.5rem;
 }
 .wordmark {
   grid-column: 1 / span 8;
   margin: 0 0 0 -0.045em;
-  font-size: clamp(4.5rem, 15vw, 11rem);
+  font-size: clamp(3.5rem, 9vw, 6.5rem);
   font-weight: 700;
   line-height: 0.82;
   letter-spacing: -0.06em;

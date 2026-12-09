@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { detect } from '@omsett/detect'
 import { registry } from '@omsett/registry'
 import { expect, test, type Page } from '@playwright/test'
-import { expectPrivate, open, watch } from './helpers'
+import { choose, expectPrivate, open, watch } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 
@@ -39,7 +39,7 @@ const near = (found: number[], want: number[]) => found.every((value, i) => Math
 
 async function convert(page: Page, path: string, to: string) {
   await page.locator('#file-input').setInputFiles(fixture(path))
-  await page.locator(`[role="radio"][data-format="${to}"]`).click()
+  await choose(page, to)
 }
 
 test('every page becomes a picture at 150 dots to the inch, named for its page, and a hidden layer is not drawn', async ({ page }) => {
@@ -47,8 +47,8 @@ test('every page becomes a picture at 150 dots to the inch, named for its page, 
   await open(page)
   await convert(page, 'pdf/three-pages.pdf', 'png')
   await expect(page.getByTestId('pdf-pages-all')).toBeChecked()
-  // What is lost is said where the format is chosen.
-  await expect(page.locator('[role="radio"][data-format="png"]')).toContainText(/can no longer be selected, searched or read aloud/)
+  // What is lost is said once the format is chosen.
+  await expect(page.getByTestId('target-notes')).toContainText(/can no longer be selected, searched or read aloud/)
   await page.getByTestId('convert').click()
   await expect(page.locator('.result-card')).toHaveCount(3, { timeout: 30_000 })
   const pages = await downloads(page)
@@ -95,7 +95,7 @@ test('a PDF is never offered a drawing, and a picture is offered no page choice'
   await page.locator('#file-input').setInputFiles(fixture('pdf/sample.pdf'))
   await expect(page.locator('[role="radio"][data-format="png"]')).toHaveCount(1)
   await expect(page.locator('[role="radio"][data-format="svg"]')).toHaveCount(0)
-  await page.locator('[role="radio"][data-format="md"]').click()
+  await choose(page, 'md')
   await expect(page.getByTestId('pdf-pages')).toHaveCount(0)
 })
 
@@ -126,14 +126,14 @@ function onePicture(side: number): Buffer {
 test('a picture too large to draw is left out, and the result says so instead of handing back a blank page', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles({ name: 'large-picture.pdf', mimeType: 'application/pdf', buffer: onePicture(10_001) })
-  await page.locator('[role="radio"][data-format="png"]').click()
+  await choose(page, 'png')
   await page.getByTestId('convert').click()
   await expect(page.locator('.result-card')).toHaveCount(1, { timeout: 30_000 })
   await expect(page.locator('.result-card')).toContainText('One picture in this PDF could not be drawn and is missing from the result')
   // A picture under the limit is drawn, and nothing is said.
   await open(page)
   await page.locator('#file-input').setInputFiles({ name: 'small-picture.pdf', mimeType: 'application/pdf', buffer: onePicture(400) })
-  await page.locator('[role="radio"][data-format="png"]').click()
+  await choose(page, 'png')
   await page.getByTestId('convert').click()
   await expect(page.locator('.result-card')).toHaveCount(1, { timeout: 30_000 })
   await expect(page.locator('.result-card')).not.toContainText('could not be drawn')

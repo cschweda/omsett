@@ -12,7 +12,7 @@ const props = defineProps<{
   /** True while a conversion is running: nothing else can be started. */
   busy: boolean
 }>()
-defineEmits<{ select: [id: string]; convert: [id: string]; why: [id: string] }>()
+defineEmits<{ select: [id: string]; why: [id: string] }>()
 
 const id = computed(() => `tile-${props.target.format.id}`)
 const disabled = computed(() => props.target.route === null)
@@ -45,25 +45,10 @@ const tip = computed(() => (props.target.reason ? `${props.target.reason}. ${pro
       <span :id="`${id}-desc`" class="desc">
         <TierBadge v-if="target.route" :tier="target.route.tier" :via-server="viaServer" />
         <span v-if="target.reason" class="reason">{{ target.reason }}</span>
-        <span v-for="warning in target.route?.warnings ?? []" :key="warning.id" class="warning">
-          {{ warning.text }}
-        </span>
         <span v-if="download && !disabled" class="download figures">{{ download }}</span>
       </span>
     </button>
   </UTooltip>
-  <!-- Beside the choice, not inside it: one press converts to this format, with its usual settings. -->
-  <button
-    v-if="!disabled"
-    type="button"
-    class="go"
-    data-testid="convert-to"
-    :data-target="target.format.id"
-    :disabled="busy"
-    @click="$emit('convert', target.format.id)"
-  >
-    Convert<span class="sr-only"> to {{ target.format.name }}</span>
-  </button>
   </div>
 </template>
 
@@ -75,40 +60,13 @@ const tip = computed(() => (props.target.reason ? `${props.target.reason}. ${pro
 .tile-wrap > :first-child {
   flex: 1;
 }
-.go {
-  align-self: flex-start;
-  margin: 0.5rem 0 0 0.75rem;
-  padding: 0.4rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: 0;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.go:hover:not(:disabled) {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
-}
-.go:disabled {
-  border-color: var(--rule-strong);
-  background: transparent;
-  color: var(--muted);
-  cursor: default;
-}
-.go:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 /* A format is set as type, not boxed: a rule in its category's color, then the name, large. */
 .tile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   width: 100%;
-  min-height: 148px;
+  min-height: 7.5rem;
   padding: 0.75rem 0.75rem 0.875rem;
   border: 0;
   border-top: 3px solid var(--cat);

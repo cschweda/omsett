@@ -11,7 +11,7 @@ const props = defineProps<{
   /** True while a conversion is running: nothing else can be started. */
   busy: boolean
 }>()
-defineEmits<{ select: [id: string]; convert: [id: string]; why: [id: string] }>()
+defineEmits<{ select: [id: string]; why: [id: string] }>()
 
 const id = computed(() => `tile-${props.target.format.id}`)
 const disabled = computed(() => props.target.route === null)
@@ -42,60 +42,19 @@ const tip = computed(() => (props.target.reason ? `${props.target.reason}. ${pro
     <span :id="`${id}-desc`" class="desc">
       <TierBadge v-if="target.route" :tier="target.route.tier" :via-server="viaServer" />
       <span v-if="target.reason">{{ target.reason }}</span>
-      <span v-for="warning in target.route?.warnings ?? []" :key="warning.id">{{ warning.text }}</span>
       <span v-if="download && !disabled" class="figures">{{ download }}</span>
     </span>
   </button>
   </UTooltip>
-  <button
-    v-if="!disabled"
-    type="button"
-    class="go"
-    data-testid="convert-to"
-    :data-target="target.format.id"
-    :disabled="busy"
-    @click="$emit('convert', target.format.id)"
-  >
-    Convert<span class="sr-only"> to {{ target.format.name }}</span>
-  </button>
   </div>
 </template>
 
 <style scoped>
-/* The choice, and to its right the button that converts to it at once. */
 .row-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 0.75rem;
   border-top: 1px solid var(--rule);
 }
 .row-wrap .row {
   border-top: 0;
-}
-.go {
-  padding: 0.3rem 0.875rem;
-  border: 1px solid var(--accent);
-  border-radius: 0;
-  background: transparent;
-  color: var(--accent-text);
-  font: inherit;
-  font-size: var(--text-small);
-  font-weight: 700;
-  cursor: pointer;
-}
-.go:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.go:disabled {
-  border-color: var(--rule-strong);
-  color: var(--muted);
-  cursor: default;
-}
-.go:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 .row {
   display: grid;

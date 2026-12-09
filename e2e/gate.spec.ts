@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { registry } from '@omsett/registry'
 import { expect, test, type Page } from '@playwright/test'
-import { describeDownload, expectNoSeriousViolations, expectPrivate, FIXTURE, open, watch } from './helpers'
+import { FIXTURE, choose, describeDownload, expectNoSeriousViolations, expectPrivate, open, watch } from './helpers'
 
 // Accessibility work (audits, keyboard-order and focus checks, screen reader testing, and any
 // fixes they call for) is deferred to the final phase. These tests are parked, not deleted:
@@ -143,9 +143,11 @@ test('the picker waits for a file, then offers what that file can become', async
     await expect(page.locator(`[role="radio"][data-format="${id}"]`)).toHaveAttribute('aria-disabled', 'false')
   }
   await expect(page.getByRole('radio', { name: /WebP/ })).toContainText('on your device')
-  // What a conversion costs is said before it is chosen.
-  await expect(page.locator('[data-format="jpeg"]')).toContainText('Transparency will be flattened to white.')
-  await expect(page.locator('[data-format="gif"]')).toContainText('Reduced to 256 colours.')
+  // What a conversion costs is said once a format is chosen, before anything is converted.
+  await choose(page, 'jpeg')
+  await expect(page.getByTestId('target-notes')).toContainText('Transparency will be flattened to white.')
+  await choose(page, 'gif')
+  await expect(page.getByTestId('target-notes')).toContainText('Reduced to 256 colours.')
   // The format the file already is stays listed, with the reason it is not a choice.
   await expect(page.locator('[data-format="png"]')).toHaveAttribute('aria-disabled', 'true')
   await expect(page.locator('[data-format="png"]')).toContainText('Already PNG')
@@ -258,6 +260,8 @@ test('a file Omsett recognises and does not convert is named, with no empty pict
 
 test('before a file is added, each format named says what it is when pointed at', async ({ page }) => {
   await open(page)
+  // Folded under one line, so that the drop zone is what the page shows first.
+  await page.getByTestId('all-formats').click()
   const names = page.getByTestId('known-format')
   await expect(names).toHaveCount(registry.formats.length)
   for (const id of ['drafter', 'webp', 'epub']) {

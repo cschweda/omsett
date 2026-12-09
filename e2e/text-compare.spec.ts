@@ -2,13 +2,13 @@
 // the converted file, always as text.
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './helpers'
+import { choose, open } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 
 async function convert(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }, target: string) {
   await page.locator('#file-input').setInputFiles(file)
-  await page.locator(`[role="radio"][data-format="${target}"]`).click()
+  await choose(page, target)
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card[data-status="done"]')).toHaveCount(1, { timeout: 20_000 })
 }
