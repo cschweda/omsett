@@ -9,6 +9,9 @@ A line beginning "Released" gives the date.
 
 ## Unreleased
 
+The server that hosts Omsett now starts even when it cannot look up another site at that moment.
+Nothing changes on the page.
+
 ### Changed
 
 - **The server can no longer be stopped by a name it cannot look up.** The rules that pass visit
