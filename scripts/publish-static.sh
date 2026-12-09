@@ -25,6 +25,7 @@ cd "$repo"
 # failed on an engine file the other had just removed). A second deploy waits, then builds what
 # is checked out by then, which is the newest. `flock` is Linux's; elsewhere there is no wait.
 if command -v flock >/dev/null 2>&1; then
+  mkdir -p "$site" # a first publish makes the site's directory
   exec 9>"$site/.publish.lock"
   flock 9
 fi

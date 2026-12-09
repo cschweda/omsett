@@ -623,6 +623,9 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
       // A heading's own style does not make its words bold: the heading says so already.
       const content = inline(kids(node), hidden, heading ? (mark) => mark === 'strong' : undefined)
       const list = heading ? undefined : listOf(props, style)
+      // An item with nothing left to show, its words all hidden, is not written: an empty bullet
+      // says nothing, and what the author hid is not carried, the bullet included.
+      if (list && boxes.length === 0 && content.replace(/<(?!img\b)[^>]*>/g, '').trim() === '') continue
       if (list) {
         const { level } = list
         const { kind, number } = itemOf(list.id, level)

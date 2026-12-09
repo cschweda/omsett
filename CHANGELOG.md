@@ -38,6 +38,11 @@ pictures now come through to Markdown, the pictures in a folder beside it.
 
 ### Added
 
+- **Fidelity traps.** Eighteen ordinary Word documents, each built around one habit of Word's
+  that leads a reader into the wrong Markdown (lists whose definitions Word dropped, a heading
+  with a line break in it, merged cells, a table in a table, text that looks like Markdown), each
+  held word for word to the Markdown it must come out as, which was checked against what Word
+  itself shows. Every fix from now on comes with one.
 - **Pictures beside the Markdown.** Converting anything with pictures to Markdown (a Word
   document, a web page, a book, a presentation) gives a ZIP: the Markdown, and its pictures in
   a folder named `images`, linked from it as `images/picture-1.png` and so on. The same picture
@@ -47,6 +52,10 @@ pictures now come through to Markdown, the pictures in a folder beside it.
 
 ### Fixed
 
+- **A table inside a table's cell** came out as its bare text, with `&#xA;` where its rows met.
+  Each of its rows is now one line of the cell, its cells kept apart by a bar.
+- **A list item whose words are all hidden** came out as an empty bullet. It is left out, as
+  hidden text is.
 - **Markdown that any editor reads back as written.** A heading with a line break in it came out
   as a paragraph, since a Markdown heading cannot hold one; it now ends at the break, and what
   follows is a paragraph under it. A space inside the edge of bold or slanted words was written

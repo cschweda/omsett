@@ -479,6 +479,16 @@ build by `apps/web/scripts/write-headers.ts`.
 - **Settings in the address bar are for tests and work on localhost only** (`testHook`).
 - **Trap files** (`fixtures/_traps/`, listed in `manifest.json`) run in both test suites. A new
   failure mode gets a trap; add it in `fixtures/_tools/make-traps.py`.
+- **Every fix ships with a trap that reproduces it**, in the same change, and so does an odd but
+  legitimate file the app should handle. One that could hurt or fool the app goes in `_traps`.
+  One that converts without harm but comes out wrong goes in the fidelity traps
+  (`fixtures/_fidelity/`, made by `fixtures/_tools/make-fidelity.py`): ordinary documents built
+  to lead a reader into the wrong Markdown, each held word for word to the `.md` beside it by
+  `fixtures/fidelity.test.ts`, and read back by a CommonMark reader. After a deliberate change to
+  the Markdown, `pnpm fidelity:update` rewrites the expected files; read the difference before
+  committing it. An expected file says what Word shows: check a new case against Word's own
+  rendering of it (save it as PDF from Word). A real document that converted badly becomes a
+  case cut down to the few lines that did it, never the document itself.
 - **A conversion keeps the size of the picture, with one exception that the registry states.**
   An icon, a pointer or a Mac icon is written square, at the sizes in its capability's
   `iconSizes` (and, for a Mac icon, under the names in `iconNames`); `writtenSize` (`packages/registry`) says what size comes out, and the tests that
