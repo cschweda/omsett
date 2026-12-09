@@ -40,7 +40,16 @@ useHead({
 // At once, not as a glide: a page that is still moving when Download is pressed can carry the
 // button out from under the pointer.
 function showResult() {
-  document.getElementById('results-heading')?.scrollIntoView({ block: 'start', behavior: 'auto' })
+  const heading = document.getElementById('results-heading')
+  if (!heading) return
+  const show = () => heading.scrollIntoView({ block: 'start', behavior: 'auto' })
+  show()
+  // What is above the result can still settle for a moment after it arrives (a finished file's
+  // progress goes). Chromium keeps the result where it was put; WebKit does not, and leaves it
+  // just out of sight. So for that moment the result is put back when the page changes size.
+  const settling = new ResizeObserver(show)
+  settling.observe(document.body)
+  setTimeout(() => settling.disconnect(), 1000)
 }
 watch(queue.arrived, async () => {
   await nextTick()
