@@ -294,6 +294,14 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
     }
     lists.set(attrs(num)['@numId'] ?? '', { pattern, restarts })
   }
+  // A paragraph may name a list the file does not define: Word, tidying its lists, can drop the
+  // definitions and keep the paragraphs' references. Word still draws such paragraphs as a list,
+  // numbered 1., 2., 3. at every level and counted for each list apart, and so are they here.
+  const undefinedList = (id: string) => {
+    const pattern = `undefined:${id}`
+    patterns.set(pattern, { formats: new Map(Array.from({ length: 9 }, (_, at) => [at, 'decimal'])), starts: new Map() })
+    lists.set(id, { pattern, restarts: new Map() })
+  }
   /** Each pattern's count so far, level by level; and the lists that have started again already. */
   const counts = new Map<string, number[]>()
   const restarted = new Set<string>()
@@ -302,7 +310,8 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
     const own = child(props, 'numPr')
     const inherited = fromStyles(style, (s) => child(s.pPr ?? {}, 'numPr'))
     const id = value(child(own ?? {}, 'numId')) ?? value(child(inherited ?? {}, 'numId'))
-    if (!id || id === '0' || !lists.has(id)) return undefined
+    if (!id || id === '0' || count(id) === undefined) return undefined
+    if (!lists.has(id)) undefinedList(id)
     const level = count(value(child(own ?? {}, 'ilvl')) ?? value(child(inherited ?? {}, 'ilvl'))) ?? 0
     return { id, level: Math.min(8, level) }
   }
@@ -563,8 +572,13 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
     let html = ''
     // The lists that are open, innermost last, each with the kind it is.
     const open: string[] = []
+    /** Which list each open level belongs to: a different list at the same level is a new one. */
+    const openIds: string[] = []
     const closeTo = (level: number) => {
-      while (open.length > level) html += `</li></${open.pop()}>`
+      while (open.length > level) {
+        html += `</li></${open.pop()}>`
+        openIds.pop()
+      }
     }
     // Lines of code waiting to be written as one block.
     let code: string[] = []
@@ -613,21 +627,23 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
         const { level } = list
         const { kind, number } = itemOf(list.id, level)
         if (open.length > level + 1) closeTo(level + 1)
-        if (open.length === level + 1 && open[level] !== kind) closeTo(level)
+        if (open.length === level + 1 && (open[level] !== kind || openIds[level] !== list.id)) closeTo(level)
         if (open.length === level + 1) html += '</li>'
         while (open.length < level + 1) {
           const innermost = open.length === level
           html += kind === 'ol' && innermost && number !== 1 ? `<ol start="${number}">` : `<${innermost ? kind : 'ul'}>`
           open.push(innermost ? kind : 'ul')
+          openIds.push(innermost ? list.id : '')
           if (open.length < level + 1) html += '<li>'
         }
         html += `<li>${content}`
         boxed()
         continue
       }
-      closeTo(0)
-      // An empty paragraph is spacing, not content.
+      // An empty paragraph is spacing, not content, and does not end a list: Word's authors put
+      // one between items.
       if (content.trim() !== '') {
+        closeTo(0)
         if (heading) html += `<h${heading}>${content}</h${heading}>`
         else if (isQuote(style)) html += `<blockquote><p>${content}</p></blockquote>`
         else html += tight && paragraphs.length === 1 ? content : `<p>${content}</p>`

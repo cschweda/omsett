@@ -217,6 +217,26 @@ describe('Word documents, read as Word writes them', () => {
     expect(md).toBe('- Bullet one\n- Bullet two\n\n1. Step one\n   - A point\n2. Step two\n\nBetween.\n\n3. Step three\n\nA new list.\n\n1. Again one\n')
   })
 
+  it('keeps a list going across the empty paragraphs set between its items, and starts another list anew', async () => {
+    const { md } = await read(LI(2, 0, 'Step one') + '<w:p/>' + LI(2, 0, 'Step two') + '<w:p><w:pPr><w:ind w:left="0"/></w:pPr></w:p>' + LI(2, 0, 'Step three') + LI(1, 0, 'A bullet') + LI(3, 0, 'Another list'))
+    expect(md).toBe('1. Step one\n2. Step two\n3. Step three\n\n- A bullet\n\n1. Another list\n')
+  })
+
+  it('numbers a list the document refers to and does not define, as Word draws it: each list counted apart', async () => {
+    // Word, tidying, can keep paragraphs' references to lists whose definitions it has dropped.
+    const { md } = await read(LI(40, 0, 'First of one') + LI(40, 0, 'Second of one') + P('Between.') + LI(41, 0, 'First of another') + LI(41, 1, 'Inside it') + LI(41, 0, 'Second of another'))
+    expect(md).toBe('1. First of one\n2. Second of one\n\nBetween.\n\n1. First of another\n   1. Inside it\n2. Second of another\n')
+  })
+
+  it('ends a heading at a line break in it, and keeps the spaces at the edges of bold and slanted words outside them', async () => {
+    const { md } = await read(
+      `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr>${R('2. ')}${R('Content and Form', '<w:i/>')}${R('      ')}<w:r><w:br/></w:r>${R('Applications go through Euna.', '<w:b w:val="0"/>')}</w:p>` +
+        `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr>${R('3.')}${R(' Anticipated Dates ', '<w:i/>')}</w:p>` +
+        `<w:p>${R('Use the link: ', '<w:b/>')}${R('here', '<w:i/>')}${R(' now.')}</w:p>`,
+    )
+    expect(md).toBe('## 2. *Content and Form*\n\nApplications go through Euna.\n\n## 3. *Anticipated Dates*\n\n**Use the link:** *here* now.\n')
+  })
+
   it('takes bold, slanted and code from character styles, and headings from the styles they are based on', async () => {
     const styles =
       '<w:style w:type="character" w:styleId="Strong"><w:name w:val="Strong"/><w:rPr><w:b/></w:rPr></w:style>' +
