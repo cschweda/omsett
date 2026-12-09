@@ -2,7 +2,7 @@
 // only when the person has been told and has said to. The checker itself is played by the test.
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
-import { FIXTURE, open } from './helpers'
+import { FIXTURE, choose, open } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 const CHECKER = 'https://checker.example'
@@ -133,7 +133,7 @@ test('a converted file can be checked too, asked the same way, and a new convers
   await page.locator('#file-input').setInputFiles(fixture('json/sample.json'))
   // Data is not a kind a checker reads, so the file as added has no check; the workbook made from it has.
   await expect(page.getByTestId('check-toggle')).toHaveCount(0)
-  await page.locator('[role="radio"][data-format="xlsx"]').click()
+  await choose(page, 'xlsx')
   await page.getByTestId('convert').click()
   const result = page.locator('.result-card')
   await expect(result).toHaveCount(1, { timeout: 30_000 })
@@ -160,7 +160,7 @@ test('a document shows the check before converting and again on what it becomes'
   await checker(page)
   await open(page, SET_UP)
   await page.locator('#file-input').setInputFiles(fixture('md/sample.md'))
-  await page.locator('[role="radio"][data-format="docx"]').click()
+  await choose(page, 'docx')
   await page.getByTestId('convert').click()
   await expect(page.locator('.result-card')).toHaveCount(1, { timeout: 30_000 })
   await expect(page.getByTestId('result-check-toggle')).toHaveCount(1)
@@ -195,7 +195,7 @@ test('while a file is being checked the card says so, counts the seconds, and na
   await expect(sending).toContainText('not how far it has got')
   await expect(page.getByTestId('check-elapsed')).toHaveText(/^[1-9]\d* s$/, { timeout: 5000 })
   // The page is not held meanwhile: a format can be chosen.
-  await page.locator('[role="radio"][data-format="docx"]').click()
+  await choose(page, 'docx')
   await expect(page.getByTestId('convert')).toBeEnabled()
 
   answer()
@@ -243,7 +243,7 @@ test('a PDF that Omsett wrote has a button to check it, with the reason, so that
   const sent = await checker(page)
   await open(page, SET_UP)
   await page.locator('#file-input').setInputFiles(fixture('docx/sample.docx'))
-  await page.locator('[role="radio"][data-format="pdf"]').click()
+  await choose(page, 'pdf')
   const convert = page.getByTestId('convert')
   // The engine that writes PDF is fetched on a first press, where it is not yet here.
   await convert.click()

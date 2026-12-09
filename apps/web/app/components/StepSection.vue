@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // A band of the page: a label in the grid's left column, the content in the rest. On the
 // converter the bands are the three moves, in order, so they are numbered; on the other pages
-// they are simply headed.
-defineProps<{ title: string; headingId: string; step?: number }>()
+// they are simply headed. Stacked, the label is a line above content that takes the whole width:
+// the converter uses that, so that the drop zone and the formats have the room.
+defineProps<{ title: string; headingId: string; step?: number; stacked?: boolean }>()
 </script>
 
 <template>
-  <section class="band" :aria-labelledby="headingId">
+  <section class="band" :class="{ stacked }" :aria-labelledby="headingId">
     <h2 :id="headingId" class="title">
       <span v-if="step" class="number figures">{{ step }}</span>
       <span>{{ title }}</span>
@@ -49,6 +50,25 @@ defineProps<{ title: string; headingId: string; step?: number }>()
   flex-direction: column;
   gap: 1.5rem;
   min-width: 0;
+}
+.stacked {
+  padding: 0.75rem 0 2.5rem;
+  row-gap: 1rem;
+}
+.stacked .title,
+.stacked .body {
+  grid-column: 1 / -1;
+}
+.stacked .title {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.625rem;
+  font-size: var(--text-small);
+}
+.stacked .number {
+  font-size: var(--text-body);
+  line-height: 1;
+  letter-spacing: 0;
 }
 @media (max-width: 760px) {
   .title,

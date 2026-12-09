@@ -324,6 +324,15 @@ build by `apps/web/scripts/write-headers.ts`.
   (`xmllint --relaxng OpenDocument-v1.3-schema.rng content.xml`, and the same for `styles.xml`,
   `meta.xml`, and the manifest schema for `META-INF/manifest.xml`). Each must validate. Its first
   entry is `mimetype`, stored (`writeZip(…, { stored })`).
+- **A Word document is read for everything its author wrote** (`docx-read.ts`): footnotes and
+  endnotes (each written once, however often it is referred to), text boxes (written after their
+  paragraph, from the first of `mc:AlternateContent`'s two versions only, and never from a shape
+  `hiddenShape` finds hidden), custom XML and text
+  moved with changes tracked (but never where it was moved from). A style's settings are found
+  through `fromStyles`, which follows `basedOn` no further than 32 styles. A HYPERLINK field makes
+  a link only to a web, mail or in-document address. Word's worked-out table of contents is
+  left out. Superscript and subscript are written in Markdown as tags (`MARKDOWN_HANDLERS` in
+  `markup/index.ts`), since without them x² reads x2.
 - **What a document's author deleted or hid is never carried across**: tracked deletions,
   hidden text, comments, author names; and from a presentation, hidden slides. There is a trap
   for each. Speaker notes are left out too, unless the person converting asks for them, each
@@ -392,6 +401,17 @@ build by `apps/web/scripts/write-headers.ts`.
 - **A package's "browser" build may assume a page.** Engines run in a worker, which has no
   `document`. `decode-named-character-reference` (under the Markdown parser) did; it is aliased
   to its plain build in `nuxt.config.ts`. Node tests cannot catch this; the browser tests do.
+- **Markdown is written to be edited**, in whatever editor the person uses. Everything written
+  must read back, in a CommonMark reader with GitHub's tables and footnotes, as the page it was
+  written from (`tidyMarkdown` in `markup/index.ts`; tested over every document sample): a heading
+  ends at a line break, and no mark begins or ends with a space. A list Word refers to and does
+  not define is numbered, as Word draws it.
+- **Markdown's pictures go beside it, in a ZIP, by default** (`pictures` on `html → md`:
+  `apart`, `inside`, `descriptions`; `picturesAs` in `markup/index.ts`). Only then is a
+  conversion asked for Markdown answered with a ZIP; with no pictures it is a plain `.md`. A
+  picture is put in `images/` only if its bytes are the kind it says (`isA`). No route passes
+  through Markdown, so nothing after it ever receives the ZIP. Tests that check Markdown open
+  such a ZIP with `markdownOf` (`fixtures/markdown-zip.ts`), which also holds it to its shape.
 - **Data outputs must be recognisable without a name.** Markdown, Fountain and plain text are
   the three formats that cannot be; the tests give their names, and only theirs. The tests identify every output from
   its bytes alone, so what the data engine writes has to read unmistakably as its format.
@@ -437,9 +457,11 @@ build by `apps/web/scripts/write-headers.ts`.
 - **The page goes to the result only for a conversion a person asked for** (`arrived`). A
   re-conversion from moving a setting must not move the page. It goes at once, never as a
   glide: a click made while the page is moving misses, in a browser and in the tests.
-- **A press on a format's Convert button during a conversion waits its turn** (`running` in
-  `useConversionQueue`), and is dropped only if the session ends meanwhile. Do not go back to
-  ignoring it: the page gives no sign that a press was lost.
+- **There is one Convert button** (decided 9 December 2026). A format is chosen by pressing its
+  tile, which only selects it; what converting to it keeps and loses is said once, under the
+  formats (`TargetNotes`), with its choices, and then Convert. The tiles carry the name, the
+  extension, where it runs and a download size, nothing more. The button is disabled while a
+  conversion runs, so no press is lost.
 - **"Convert another" ends a session** (`sessions` in `useConversionQueue`). A batch checks
   after every wait whether its session is over, and writes nothing if it is.
 - **Word from the worker can arrive late.** A progress event may land after its file is
@@ -449,7 +471,9 @@ build by `apps/web/scripts/write-headers.ts`.
 - **Kill a leftover test server after a rebuild.** `pnpm e2e` reuses a server already on its
   port, and one started before `pnpm build` can go on serving the old build's policies.
 - **Formats are ranked by their order in `formats/index.ts`.** The first four a file can become
-  are shown as large tiles, the rest as a list.
+  are shown as large tiles, the rest as a list folded under "More formats", which opens by
+  itself while the chosen format is in it. Tests choose a format with `choose` (`e2e/helpers.ts`),
+  which opens the list first where it has to.
 - **Engines must agree on what they leave out.** Both drop metadata, declared as `drops` on the
   capability. If one engine for a pair kept it, what leaks would depend on the browser.
 - **Settings in the address bar are for tests and work on localhost only** (`testHook`).

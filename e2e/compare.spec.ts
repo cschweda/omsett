@@ -1,7 +1,7 @@
 // The quality setting and the before/after comparison.
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
-import { open } from './helpers'
+import { choose, open } from './helpers'
 
 const ALPHA = fileURLToPath(new URL('../fixtures/_cases/alpha.png', import.meta.url))
 
@@ -177,7 +177,7 @@ test('the comparison is there before converting: a preview of what the result wi
   await open(page)
   await page.locator('#file-input').setInputFiles(ALPHA)
   await expect(page.getByTestId('preview')).toHaveCount(0)
-  await page.locator('[role="radio"][data-format="jpeg"]').click()
+  await choose(page, 'jpeg')
   // Chromium and Firefox write a JPEG with what the browser has. Where a converter would
   // have to be fetched first, the page asks, and fetches nothing until told to.
   if (browserName === 'webkit' && (await page.getByTestId('preview-fetch').count())) await page.getByTestId('preview-fetch').click()
@@ -209,7 +209,7 @@ test('a preview never fetches a converter unasked', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(ALPHA)
   // AVIF is written by a converter of several megabytes, which nobody has asked for yet.
-  await page.locator('[role="radio"][data-format="avif"]').click()
+  await choose(page, 'avif')
   await expect(page.getByTestId('preview')).toHaveAttribute('data-state', 'needs')
   await expect(page.getByTestId('preview')).toContainText('means fetching its converter first')
   await page.waitForTimeout(800)

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { formatById, registry } from '@omsett/registry'
 import { describe, expect, it } from 'vitest'
 import { Refusal } from '../util'
@@ -173,3 +174,110 @@ describe('values that look like tags', () => {
     expect(quietValues(plain)).toBe(plain)
   })
 })
+
+describe('Pictures in Markdown', () => {
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYLjqAwAB+wEiuTiEZwAAAABJRU5ErkJggg=='
+  const PAGE = `<h1>Report</h1><p><img src="data:image/png;base64,${PNG}" alt="A chart"></p><p><img src="data:image/png;base64,${PNG}" alt="The chart again"></p>` +
+    '<p><img src="data:image/jpeg;base64,iVBORw0KGgo=" alt="Not what it says"></p><p><img src="https://elsewhere.example/far.png" alt="Far away"></p>'
+  async function outputs(options: Record<string, unknown>) {
+    return createMarkupEngine().convert({
+      blob: new Blob([PAGE]), name: 'report.html', from: formatById(registry, 'html')!, to: formatById(registry, 'md')!,
+      options, signal: new AbortController().signal, onProgress: () => {},
+    })
+  }
+
+  it('puts the pictures in a folder beside the Markdown, in one ZIP, and links to them', async () => {
+    const [output, more] = await outputs({ pictures: 'apart' })
+    expect(more).toBeUndefined()
+    expect(output!.name).toBe('report.zip')
+    expect(output!.format).toBe('zip')
+    expect(output!.note).toMatch(/images/)
+    const { readZip } = await import('../archive/zip')
+    const entries = await readZip(new Uint8Array(await output!.blob.arrayBuffer()))
+    expect(entries.map((entry) => entry.name).sort()).toEqual(['images/picture-1.png', 'report.md'])
+    const md = new TextDecoder().decode(entries.find((entry) => entry.name === 'report.md')!.data)
+    // The same picture twice is one file; a picture whose bytes are not what it says is not carried.
+    expect(md).toContain('![A chart](images/picture-1.png)')
+    expect(md).toContain('![The chart again](images/picture-1.png)')
+    expect(md).toContain('![Far away](https://elsewhere.example/far.png)')
+    expect(md.includes('data:')).toBe(false)
+    expect(md).toContain('Not what it says')
+    expect(Buffer.from(entries.find((entry) => entry.name === 'images/picture-1.png')!.data).toString('base64')).toBe(PNG)
+  })
+
+  it('writes plain Markdown when there are no pictures to put apart', async () => {
+    const [output] = await createMarkupEngine().convert({
+      blob: new Blob(['<p>Words only. <img src="https://elsewhere.example/far.png" alt="Far"></p>']), name: 'words.html',
+      from: formatById(registry, 'html')!, to: formatById(registry, 'md')!, options: { pictures: 'apart' }, signal: new AbortController().signal, onProgress: () => {},
+    })
+    expect(output!.name).toBe('words.md')
+    expect(output!.format).toBe('md')
+  })
+
+  it('keeps the pictures inside the Markdown, or writes only their descriptions, when asked', async () => {
+    const [inside] = await outputs({ pictures: 'inside' })
+    expect(await inside!.blob.text()).toContain(`![A chart](data:image/png;base64,${PNG})`)
+    const [described] = await outputs({ pictures: 'descriptions' })
+    const md = await described!.blob.text()
+    expect(described!.name).toBe('report.md')
+    expect(md).toContain('\\[Picture: A chart]')
+    expect(md.includes('data:')).toBe(false)
+  })
+})
+
+// Markdown goes on to be edited, in whatever editor the person uses: it must read back, in any
+// CommonMark reader with GitHub's tables and footnotes, as the page it was written from.
+describe('Markdown that reads back as what it was written from', () => {
+  async function counted(markdown: string) {
+    const [{ unified }, parse, gfm] = await Promise.all([import('unified'), import('remark-parse'), import('remark-gfm')])
+    const tree = unified().use(parse.default).use(gfm.default).parse(markdown)
+    const counts = { heading: 0, listItem: 0, table: 0, footnoteDefinition: 0 }
+    const pending: Array<{ type: string; children?: unknown[] }> = [tree]
+    while (pending.length > 0) {
+      const node = pending.pop()!
+      if (node.type in counts) counts[node.type as keyof typeof counts]++
+      pending.push(...((node.children ?? []) as typeof pending))
+    }
+    return counts
+  }
+  const pageCounts = (html: string) => ({
+    heading: (html.match(/<h[1-6][\s>]/g) ?? []).length - (html.match(/id="footnote-label"/g) ?? []).length,
+    items: (html.match(/<li[\s>]/g) ?? []).length,
+    table: (html.match(/<table[\s>]/g) ?? []).length,
+  })
+
+  for (const sample of ['docx/sample.docx', 'odt/sample.odt', 'odt/from-macos.odt', 'doc/sample.doc', 'pptx/sample.pptx', 'odp/sample.odp', 'html/sample.html']) {
+    it(`from ${sample}`, async () => {
+      const from = sample.split('/')[0]!
+      const bytes = await readFile(new URL(`../../../../fixtures/${sample}`, import.meta.url))
+      const html = from === 'html' ? new TextDecoder().decode(bytes) : await convertBytes(bytes, from, 'html')
+      const markdown = await convert(html, 'html', 'md', 'page.html', { pictures: 'descriptions' })
+      const page = pageCounts(body(html) || html)
+      const read = await counted(markdown)
+      expect(read.heading, 'headings').toBe(page.heading)
+      expect(read.listItem + read.footnoteDefinition, 'list items and notes').toBe(page.items)
+      expect(read.table, 'tables').toBe(page.table)
+      // Nothing written as an escape where a person would type a character.
+      expect(markdown).not.toMatch(/&#x20;|&#32;/)
+    })
+  }
+
+  it('a heading with a line break in it, and spaces inside bold and slanted words', async () => {
+    const markdown = await convert('<h2>2. <em>Content </em>  <br>The paragraph under it.</h2><p><strong>Use this: </strong><em> here</em>.</p>', 'html', 'md')
+    expect(markdown).toBe('## 2. *Content*\n\nThe paragraph under it.\n\n**Use this:** *here*.\n')
+    expect(await counted(markdown)).toMatchObject({ heading: 1 })
+  })
+})
+
+async function convertBytes(bytes: Uint8Array, from: string, to: string) {
+  const [output] = await createMarkupEngine().convert({
+    blob: new Blob([bytes as BlobPart]),
+    name: `sample.${from}`,
+    from: formatById(registry, from)!,
+    to: formatById(registry, to)!,
+    options: {},
+    signal: new AbortController().signal,
+    onProgress: () => {},
+  })
+  return output!.blob.text()
+}

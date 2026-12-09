@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { detect } from '@omsett/detect'
 import { deriveEdges, formatById, registry, writtenSize } from '@omsett/registry'
 import { expect, test } from '@playwright/test'
-import { describeDownload, open } from './helpers'
+import { choose, describeDownload, open } from './helpers'
 
 const samples: Record<string, string> = {
   png: 'png/sample.png',
@@ -135,7 +135,7 @@ for (const edge of deriveEdges(registry).edges) {
     const source = await detect(new Blob([readFileSync(path(from.id, to.id))]), registry.formats)
     await open(page)
     await page.locator('#file-input').setInputFiles(path(from.id, to.id))
-    await page.locator(`[role="radio"][data-format="${to.id}"]`).click()
+    await choose(page, to.id)
     await page.getByTestId('convert').click()
     const link = page.getByTestId('download')
     await expect(link).toBeVisible({ timeout: 30_000 })
@@ -160,7 +160,7 @@ test('a HEIC photograph becomes a JPEG in two steps: decoded to PNG, then encode
   await expect(page.locator('.file-card')).toContainText('HEIC')
   await expect(page.locator('.file-card')).toContainText('320 × 200')
   // Nothing is written as HEIC, and the picker says so.
-  await page.locator('[role="radio"][data-format="jpeg"]').click()
+  await choose(page, 'jpeg')
   await page.getByTestId('convert').click()
   const link = page.getByTestId('download')
   await expect(link).toBeVisible({ timeout: 30_000 })
@@ -173,7 +173,7 @@ test('a HEIC photograph becomes a JPEG in two steps: decoded to PNG, then encode
 test('a photograph becomes an icon in two steps, square, and the result says what sizes it holds', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(path('jpeg'))
-  await page.locator('[role="radio"][data-format="ico"]').click()
+  await choose(page, 'ico')
   await page.getByTestId('convert').click()
   const link = page.getByTestId('download')
   await expect(link).toBeVisible({ timeout: 30_000 })

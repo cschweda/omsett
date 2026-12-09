@@ -2,7 +2,8 @@ import { markupInfo } from '../info'
 import type { ConvertInput, ConvertOutput, Engine } from '../types'
 import { outputName, Refusal, safeBaseName, throwIfAborted } from '../util'
 import { readDoc } from './doc-read'
-import { readDocx, type ReadDocument } from './docx-read'
+import { writeZip } from '../archive/zip'
+import { isA, readDocx, type ReadDocument } from './docx-read'
 import { readOdp } from './odp-read'
 import { readOdt } from './odt-read'
 import { readPpt } from './ppt-read'
@@ -205,7 +206,57 @@ async function markdownToHtml(text: string, name: string, language: string): Pro
   ].join('\n')
 }
 
-async function htmlToMarkdown(text: string): Promise<string> {
+/** What to do with a picture carried inside a page, on the way to Markdown. */
+type Pictures = 'inside' | 'apart' | 'descriptions'
+const EXTENSION: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }
+
+/**
+ * Pictures carried inside a page as data: addresses. Left inside, a Markdown file holds them as
+ * long runs of letters that no editor shows and few accept. Put apart, each becomes a file in
+ * `images/`, named by its place among them, and the Markdown links to it; the same picture twice
+ * is one file. A picture whose bytes are not the kind it says is not carried: its description
+ * is written in its place. With descriptions only, every picture is its description.
+ */
+function picturesAs(mode: Pictures, files: Map<string, { name: string; data: Uint8Array }>) {
+  return (tree: Tree) => {
+    if (mode === 'inside') return
+    const pending = [tree]
+    while (pending.length > 0) {
+      const node = pending.pop()!
+      if (!node.children) continue
+      node.children = node.children.map((kid) => {
+        const element = kid as Element
+        if (element.type !== 'element' || element.tagName !== 'img') return kid
+        const src = String(element.properties?.src ?? '')
+        const alt = String(element.properties?.alt ?? '').trim()
+        const described: Tree = { type: 'text', value: alt ? `[Picture: ${alt}]` : '' }
+        if (mode === 'descriptions') return described
+        const data = /^data:(image\/(?:png|jpeg|gif|webp));base64,([a-z0-9+/=]+)$/i.exec(src)
+        if (!data) return kid
+        const known = files.get(src)
+        if (known) {
+          element.properties!.src = known.name
+          return kid
+        }
+        const type = data[1]!.toLowerCase()
+        let bytes: Uint8Array
+        try {
+          bytes = Uint8Array.from(atob(data[2]!), (letter) => letter.charCodeAt(0))
+        } catch {
+          return described
+        }
+        if (!isA(type, bytes)) return described
+        const name = `images/picture-${files.size + 1}.${EXTENSION[type]}`
+        files.set(src, { name, data: bytes })
+        element.properties!.src = name
+        return kid
+      })
+      pushAll(pending, node.children)
+    }
+  }
+}
+
+async function htmlToMarkdown(text: string, pictures: Pictures = 'inside', files = new Map<string, { name: string; data: Uint8Array }>()): Promise<string> {
   const [{ unified }, parse, sanitize, toMarkdown, gfm, stringify] = await Promise.all([
     import('unified'),
     import('rehype-parse'),
@@ -222,11 +273,257 @@ async function htmlToMarkdown(text: string): Promise<string> {
     .use(liftUnknown, sanitize.defaultSchema)
     .use(sanitize.default, { ...withPictures(sanitize.defaultSchema), clobberPrefix: 'user-content-' })
     .use(onlyPictures)
-    .use(toMarkdown.default)
+    .use(picturesAs, pictures, files)
+    .use(toMarkdown.default, { handlers: MARKDOWN_HANDLERS as never })
     .use(gfm.default)
+    .use(tidyMarkdown)
     .use(stringify.default, { bullet: '-', emphasis: '*', fences: true, rule: '-' })
     .process(text)
   return String(written)
+}
+
+interface Element extends Tree {
+  properties?: Record<string, unknown>
+}
+interface Md {
+  type: string
+  value?: string
+  ordered?: boolean | null
+  start?: number | null
+  children?: Md[]
+  [key: string]: unknown
+}
+/** What rehype-remark hands a handler: enough of it to read an element's children. */
+interface ToMarkdown {
+  all(node: Element): Md[]
+  toFlow(nodes: Md[]): Md[]
+  patch(from: Element, to: Md): void
+}
+
+/** The words of an element, as they read. */
+function wordsOf(node: Tree): string {
+  let words = ''
+  const pending = [node]
+  while (pending.length > 0) {
+    const part = pending.pop()!
+    if (part.type === 'text') words += part.value ?? ''
+    pushAll(pending, part.children)
+  }
+  return words
+}
+const htmlText = (words: string) => words.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+/** The name a note goes by in Markdown, from the address of its link or its own id: "fn-3" → "3". */
+const noteLabel = (address: string) => address.replace(/^#/, '').replace(/^(?:user-content-)+/, '').replace(/^fn-?/, '') || '1'
+const isNoteLink = (node: Tree) => node.type === 'element' && node.tagName === 'a' && (node as Element).properties?.dataFootnoteRef !== undefined
+const isBackLink = (node: Tree) => node.type === 'element' && node.tagName === 'a' && (node as Element).properties?.dataFootnoteBackref !== undefined
+
+/** The inside of a block, as words on one line: Markdown's tables hold nothing else. */
+function inOneLine(nodes: Md[], depth = 0): Md[] {
+  if (depth > MAX_DEPTH) throw new Refusal(TOO_DEEP)
+  const lines: Md[][] = []
+  for (const node of nodes) {
+    if (node.type === 'paragraph' || node.type === 'heading') lines.push(node.children ?? [])
+    else if (node.type === 'list') {
+      for (const [n, item] of (node.children ?? []).entries()) {
+        const mark = node.ordered ? `${(node.start ?? 1) + n}. ` : '- '
+        lines.push([{ type: 'text', value: mark }, ...inOneLine(item.children ?? [], depth + 1)])
+      }
+    } else if (node.type === 'code') lines.push([{ type: 'inlineCode', value: node.value ?? '' }])
+    else if (node.children && !['link', 'emphasis', 'strong', 'delete', 'linkReference'].includes(node.type)) lines.push(inOneLine(node.children, depth + 1))
+    else if (lines.length === 0 || node.type === 'break') lines.push(node.type === 'break' ? [] : [node])
+    else lines.at(-1)!.push(node)
+  }
+  const out: Md[] = []
+  for (const line of lines.filter((words) => words.length > 0)) {
+    if (out.length > 0) out.push({ type: 'html', value: '<br>' })
+    out.push(...line.map((node) => (node.type === 'break' ? { type: 'html', value: '<br>' } : node)))
+  }
+  return out
+}
+
+/**
+ * How some elements are written in Markdown where rehype-remark would lose them. Superscript
+ * and subscript have no Markdown of their own and would become plain letters, so that x² read
+ * x2: they are written as the tags. A note becomes a Markdown footnote. A table cell holding
+ * more than one paragraph keeps them apart with a line break, the only one a table can hold.
+ */
+const MARKDOWN_HANDLERS = {
+  sup: (state: ToMarkdown, node: Element): Md => {
+    const note = (node.children ?? []).find(isNoteLink) as Element | undefined
+    if (note) {
+      const label = noteLabel(String(note.properties?.href ?? ''))
+      return { type: 'footnoteReference', identifier: label, label }
+    }
+    return { type: 'html', value: `<sup>${htmlText(wordsOf(node))}</sup>` }
+  },
+  sub: (_state: ToMarkdown, node: Element): Md => ({ type: 'html', value: `<sub>${htmlText(wordsOf(node))}</sub>` }),
+  a: (state: ToMarkdown, node: Element): Md | Md[] | undefined => {
+    if (isBackLink(node)) return undefined
+    if (isNoteLink(node)) {
+      const label = noteLabel(String(node.properties?.href ?? ''))
+      return { type: 'footnoteReference', identifier: label, label }
+    }
+    const result: Md = { type: 'link', url: String(node.properties?.href ?? ''), title: node.properties?.title ? String(node.properties.title) : null, children: state.all(node) }
+    state.patch(node, result)
+    return result
+  },
+  section: (state: ToMarkdown, node: Element): Md[] => {
+    if (node.properties?.dataFootnotes === undefined) return state.toFlow(state.all(node))
+    // The notes, each as a footnote, and not the heading over them.
+    const notes: Md[] = []
+    const pending: Tree[] = [...(node.children ?? [])]
+    while (pending.length > 0) {
+      const part = pending.shift()!
+      if (part.type !== 'element') continue
+      if (part.tagName === 'li') {
+        const label = noteLabel(String((part as Element).properties?.id ?? ''))
+        const children = state.toFlow(state.all(part as Element))
+        // The space before the link back, now that the link is gone.
+        const last = children.at(-1)?.children?.at(-1)
+        if (last?.type === 'text' && typeof last.value === 'string') last.value = last.value.trimEnd()
+        notes.push({ type: 'footnoteDefinition', identifier: label, label, children })
+      } else if (part.tagName === 'ol' || part.tagName === 'ul') pending.unshift(...(part.children ?? []))
+    }
+    return notes
+  },
+  td: (state: ToMarkdown, node: Element): Md => cell(state, node),
+  th: (state: ToMarkdown, node: Element): Md => cell(state, node),
+}
+/**
+ * What rehype-remark does that a person would not write, or that Markdown cannot say.
+ *
+ * - A list whose items hold a line and a list inside it is written with a blank line between
+ *   every item; it is set tight.
+ * - A table with no row of headers is given an empty one, since Markdown's tables must have one;
+ *   its first row is taken as the headers instead, as everyone who writes Markdown does.
+ * - A heading cannot hold a line break: a heading with one would come out as a paragraph, line
+ *   break and all. Word's authors type a heading and the paragraph under it as one, with a break
+ *   between; the heading ends at the break, and what follows it is a paragraph.
+ * - Emphasis cannot begin or end with a space: `** word**` is not bold, and the space is written
+ *   as `&#x20;` to keep it so. Word puts the space inside as often as not; it is moved outside.
+ *
+ * Worked from the inside out, so that what is moved out of an inner mark reaches the outer one.
+ */
+function tidyMarkdown() {
+  return (tree: Md) => {
+    const all: Md[] = []
+    const pending = [tree]
+    while (pending.length > 0) {
+      const node = pending.pop()!
+      all.push(node)
+      for (const kid of node.children ?? []) pending.push(kid)
+    }
+    for (const node of all.reverse()) {
+      if (node.children) {
+        marksWithoutEdges(node)
+        if (node.children.some((kid) => kid.type === 'heading')) headingsWithoutBreaks(node)
+      }
+      if (node.type === 'list') {
+        const items = node.children ?? []
+        const tight = items.every((item) => {
+          const parts = item.children ?? []
+          return parts.filter((part) => part.type !== 'list').length <= 1 && parts.every((part) => part.type === 'paragraph' || part.type === 'list') && (parts[0]?.type ?? 'paragraph') === 'paragraph'
+        })
+        if (tight) {
+          node.spread = false
+          for (const item of items) item.spread = false
+        }
+      } else if (node.type === 'table') {
+        const [head, next] = node.children ?? []
+        const empty = (row: Md | undefined) => (row?.children ?? []).every((cell) => (cell.children ?? []).length === 0)
+        if (head && next && empty(head)) node.children = node.children!.slice(1)
+      }
+    }
+  }
+}
+
+const MARKS = new Set(['emphasis', 'strong', 'delete'])
+const isText = (node: Md | undefined): node is Md & { value: string } => node?.type === 'text' && typeof node.value === 'string'
+
+/** Spaces at the edges of a mark, moved to either side of it; a mark of nothing but space, gone. */
+function marksWithoutEdges(parent: Md) {
+  if (!parent.children!.some((kid) => MARKS.has(kid.type))) return
+  const out: Md[] = []
+  for (const kid of parent.children!) {
+    if (!MARKS.has(kid.type)) {
+      out.push(kid)
+      continue
+    }
+    const inside = kid.children ?? []
+    let before = ''
+    let after = ''
+    const first = inside[0]
+    if (isText(first)) {
+      before = /^\s*/.exec(first.value)![0]
+      first.value = first.value.slice(before.length)
+    }
+    const last = inside.at(-1)
+    if (isText(last)) {
+      after = /\s*$/.exec(last.value)![0]
+      last.value = last.value.slice(0, last.value.length - after.length)
+    }
+    kid.children = inside.filter((node) => !(isText(node) && node.value === ''))
+    if (before) out.push({ type: 'text', value: before })
+    if (kid.children.length > 0) out.push(kid)
+    if (after) out.push({ type: 'text', value: after })
+  }
+  parent.children = out
+}
+
+/** A heading ends at its first line break, and what follows it becomes a paragraph. */
+function headingsWithoutBreaks(parent: Md) {
+  const out: Md[] = []
+  for (const kid of parent.children!) {
+    // A break inside a mark inside a heading cannot end it there: it becomes a space.
+    if (kid.type === 'heading') {
+      const pending = (kid.children ?? []).filter((node) => MARKS.has(node.type) || node.type === 'link')
+      while (pending.length > 0) {
+        const mark = pending.pop()!
+        mark.children = (mark.children ?? []).map((node) => (node.type === 'break' ? { type: 'text', value: ' ' } : node))
+        pending.push(...mark.children.filter((node) => MARKS.has(node.type) || node.type === 'link'))
+      }
+    }
+    if (kid.type !== 'heading' || !(kid.children ?? []).some((node) => node.type === 'break')) {
+      out.push(kid)
+      continue
+    }
+    const lines: Md[][] = [[]]
+    for (const node of kid.children ?? []) {
+      if (node.type === 'break') lines.push([])
+      else lines.at(-1)!.push(node)
+    }
+    const filled = lines.filter((line) => line.some((node) => !isText(node) || node.value.trim() !== ''))
+    if (filled.length === 0) continue
+    const [title, ...rest] = filled
+    out.push({ ...kid, children: trimmed(title!) })
+    if (rest.length > 0) {
+      const words: Md[] = []
+      for (const line of rest) {
+        if (words.length > 0) words.push({ type: 'break' })
+        words.push(...trimmed(line))
+      }
+      out.push({ type: 'paragraph', children: words })
+    }
+  }
+  parent.children = out
+}
+
+/** A line without the spaces at its two ends. */
+function trimmed(line: Md[]): Md[] {
+  const first = line[0]
+  if (isText(first)) first.value = first.value.trimStart()
+  const last = line.at(-1)
+  if (isText(last)) last.value = last.value.trimEnd()
+  return line.filter((node) => !(isText(node) && node.value === ''))
+}
+
+function cell(state: ToMarkdown, node: Element): Md {
+  const result: Md = { type: 'tableCell', children: inOneLine(state.all(node)) }
+  state.patch(node, result)
+  // Kept for rehype-remark, which spreads a cell across the rows and columns it spans.
+  const { rowSpan, colSpan } = node.properties ?? {}
+  if (rowSpan || colSpan) result.data = { ...(rowSpan ? { hastUtilToMdastTemporaryRowSpan: rowSpan } : {}), ...(colSpan ? { hastUtilToMdastTemporaryColSpan: colSpan } : {}) }
+  return result
 }
 
 /** A whole page around a body that has already been cleaned. */
@@ -494,7 +791,29 @@ export function createMarkupEngine(): Engine {
           const text = decode()
           refuseDeepMarkdown(text)
           written = await markdownToHtml(text, input.name, languageTag(input.options.language))
-        } else if (pair === 'html>md') written = await htmlToMarkdown(decode())
+        } else if (pair === 'html>md') {
+          const mode = input.options.pictures === 'apart' || input.options.pictures === 'descriptions' ? input.options.pictures : 'inside'
+          const files = new Map<string, { name: string; data: Uint8Array }>()
+          const markdown = await htmlToMarkdown(decode(), mode, files)
+          if (files.size > 0) {
+            // The Markdown and its pictures, together, so that its links find them.
+            const base = safeBaseName(input.name)
+            const entries = [{ name: `${base}.md`, data: new TextEncoder().encode(markdown) }, ...files.values()]
+            const zip = await writeZip(entries.map((entry) => ({ ...entry, directory: false, modified: null, executable: false })))
+            throwIfAborted(input.signal)
+            input.onProgress(1)
+            const count = files.size === 1 ? 'Its picture is' : `Its ${files.size} pictures are`
+            return [
+              {
+                name: `${base}.zip`,
+                format: 'zip',
+                blob: new Blob([zip as BlobPart], { type: 'application/zip' }),
+                note: `The Markdown is in a ZIP. ${count} in the folder "images" beside it, and the Markdown links to them there.`,
+              },
+            ]
+          }
+          written = markdown
+        }
         else if (pair === 'docx>html') written = await officeToHtml(await readDocx(bytes), input.name)
         else if (pair === 'doc>html') written = await officeToHtml(readDoc(bytes), input.name)
         else if (pair === 'pptx>html') written = await officeToHtml(await readPptx(bytes, { notes: input.options.speakerNotes === true }), input.name)

@@ -117,7 +117,7 @@ export function useConversionQueue() {
    * from the capability's default options, so no format is named here; a conversion that
    * offers none leaves this empty.
    */
-  const OFFERED = ['language', 'headerRow', 'shape', 'sheet', 'soundQuality', 'speakerNotes', 'pages', 'take']
+  const OFFERED = ['language', 'headerRow', 'shape', 'sheet', 'soundQuality', 'speakerNotes', 'pages', 'take', 'pictures']
   const choices = ref<Record<string, unknown>>({})
   const defaults = computed(() => {
     // A choice belongs to the step that makes use of it, wherever that step is in the route: a
@@ -211,20 +211,6 @@ export function useConversionQueue() {
     const [removed] = files.value.splice(index, 1)
     removed?.thumbnail?.close()
     results.value = results.value.filter((r) => r.sourceId !== id)
-  }
-
-  /** Choose a format and convert to it at once, with its usual settings. */
-  async function convertTo(id: string) {
-    // A press while another conversion is going is not lost: it waits its turn. Unless
-    // "Convert another" has been pressed meanwhile, which ends everything that was waiting.
-    const session = sessions
-    while (running) await running
-    if (session !== sessions) return
-    select(id)
-    if (targetId.value !== id) return
-    // The choices offered follow the selection; they are let settle before work starts.
-    await nextTick()
-    await convertAll()
   }
 
   function select(id: string) {
@@ -585,7 +571,6 @@ export function useConversionQueue() {
     remove,
     select,
     convertAll,
-    convertTo,
     reset,
   }
 }

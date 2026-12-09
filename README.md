@@ -29,7 +29,7 @@ Omsett is a free, open-source file converter. Every conversion runs in your brow
 <!-- facts:start -->
 <!-- Generated from the registry by `pnpm readme:facts`. Do not edit by hand. -->
 
-**89 formats, 395 conversions**, every one of them run in your browser, on your device, and tested against 841 files made on purpose to be broken, hostile or dishonest. How many tests there are today is on the site's [Trust](https://omsett.com/trust) page, counted at every build.
+**89 formats, 395 conversions**, every one of them run in your browser, on your device, and tested against 843 files made on purpose to be broken, hostile or dishonest. How many tests there are today is on the site's [Trust](https://omsett.com/trust) page, counted at every build.
 
 | Kind | Converts to and from | Reads only |
 | --- | --- | --- |
@@ -60,6 +60,7 @@ A file is offered the formats of its own kind: a picture becomes another picture
 - **Never carries across what an author hid or deleted**: tracked deletions, hidden text and slides, comments, speaker notes.
 - **Names what it makes so it is not mistaken for the original**: “report-converted.pdf”, or words of your own, set in Settings.
 - **Reads e-books**: an EPUB or a Kindle book (AZW3 or MOBI, without copy protection) becomes a PDF, a Word document, Markdown or a web page, with its headings, notes, links and pictures kept; a Kindle book also becomes an EPUB, read on anything.
+- **Markdown that pastes cleanly into a content system**: a Word document's footnotes, lists, code, links and tables come through, and its pictures go in an `images` folder beside the Markdown, in one ZIP, rather than inside it as long runs of letters. Inside, or descriptions only, are a choice.
 - **Makes an EPUB of a document**: Word, Markdown, a web page or a PDF, a chapter to each main heading, the headings as its list of contents.
 
 <p align="center">

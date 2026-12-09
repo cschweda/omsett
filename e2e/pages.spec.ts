@@ -35,8 +35,10 @@ test('both navigations reach every page, the repository, and the changelog', asy
   await page.goto('/')
   const top = page.getByRole('navigation', { name: 'Site' })
   const bottom = page.getByRole('navigation', { name: 'Footer' })
+  // The top carries About and Settings; the footer carries every page.
   for (const { path, heading } of pages.filter((p) => p.path !== '/status' && p.path !== '/traps' && p.path !== '/trust')) {
-    await expect(top.getByRole('link', { name: heading })).toHaveAttribute('href', path)
+    if (path === '/about' || path === '/settings') await expect(top.getByRole('link', { name: heading })).toHaveAttribute('href', path)
+    else await expect(top.getByRole('link', { name: heading })).toHaveCount(0)
     await expect(bottom.getByRole('link', { name: heading })).toHaveAttribute('href', path)
   }
   await expect(top.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/cschweda/omsett')
@@ -51,7 +53,7 @@ test('both navigations reach every page, the repository, and the changelog', asy
   await expect(page.getByRole('heading', { level: 1 })).toContainText('About')
   // Off the converter, the wordmark in the navigation leads back to it.
   await top.getByRole('link', { name: 'omsett.' }).click()
-  await expect(page.getByRole('button', { name: 'Convert', exact: true })).toBeVisible()
+  await expect(page.locator('label[for="file-input"]')).toBeVisible()
 })
 
 test('the theme toggle in the navigation switches the theme', async ({ page }) => {
@@ -121,7 +123,7 @@ test('the banner can be dismissed and stays dismissed', async ({ page }) => {
   await page.getByTestId('whats-new-dismiss').click()
   await expect(page.getByTestId('whats-new-banner')).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Convert', exact: true })).toBeVisible()
+  await expect(page.locator('label[for="file-input"]')).toBeVisible()
   await expect(page.getByTestId('whats-new-banner')).toHaveCount(0)
 })
 
@@ -211,7 +213,7 @@ test('the Trust page states figures that are counted, and leads to the traps, th
   const count = (status: string) => [...latest.values()].filter((s) => s === status).length
 
   await page.goto('/')
-  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Trust' }).click()
+  await page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Trust' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Can I trust this?')
   const figure = async (id: string) => Number(((await page.getByTestId(id).textContent()) ?? '').replaceAll(',', ''))
   expect(await figure('trust-unit')).toBe(counted.unit)

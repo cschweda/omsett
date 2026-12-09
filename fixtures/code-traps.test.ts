@@ -12,6 +12,7 @@ import { createNodeEngines } from '@omsett/engines/node'
 import { createRouter, deriveEdges, formatById, registry, type Format } from '@omsett/registry'
 import { afterEach, describe, expect, it } from 'vitest'
 import manifest from './_traps/manifest.json'
+import { markdownOf } from './markdown-zip'
 import { expectNoCodeRan } from './traps.test'
 
 const engines = createNodeEngines()
@@ -73,7 +74,7 @@ describe('code traps, to every format they can become', () => {
         const file = new File([await readFile(new URL(`./_traps/${trap.file}`, import.meta.url))], trap.file)
         let output: Awaited<ReturnType<typeof convert>>
         try {
-          output = await convert(file, file.name, from, to)
+          output = await markdownOf(await convert(file, file.name, from, to), to.id)
         } catch (error) {
           // Refused, in the ordinary way. The check after every test still applies.
           expect(error).toBeInstanceOf(Error)

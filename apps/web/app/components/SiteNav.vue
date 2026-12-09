@@ -28,7 +28,7 @@ watch(
     </button>
 
     <ul id="site-links" class="links" :class="{ open }">
-      <li v-for="page in pages" :key="page.to">
+      <li v-for="page in pages.filter((entry) => entry.top)" :key="page.to">
         <NuxtLink :to="page.to" class="link" :data-testid="page.to === '/settings' ? 'nav-settings' : undefined"><GearIcon v-if="page.to === '/settings'" />{{ page.label }}</NuxtLink>
       </li>
       <li>

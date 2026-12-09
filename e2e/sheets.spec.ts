@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
-import { open } from './helpers'
+import { choose, open } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 
@@ -56,7 +56,7 @@ test('a workbook from before 2007 lists its sheets and becomes an XLSX that hold
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('xls/sample.xls'))
   await expect(page.locator('.file-card')).toContainText('XLS')
-  await page.locator('[role="radio"][data-format="xlsx"]').click()
+  await choose(page, 'xlsx')
   const sheet = page.getByTestId('sheet')
   await expect(sheet.locator('option')).toHaveText(['The first sheet with anything in it', '1. People', '2. Totals', 'All sheets (2)'])
   await page.getByTestId('convert').click()

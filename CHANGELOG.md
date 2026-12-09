@@ -9,16 +9,79 @@ A line beginning "Released" gives the date.
 
 ## Unreleased
 
-The server that hosts Omsett now starts even when it cannot look up another site at that moment.
-Nothing changes on the page.
+A calmer converter, and much better Markdown from Word. Drop a file, pick a format, press
+Convert: everything else is out of the way until it is wanted. Footnotes, text boxes and
+pictures now come through to Markdown, the pictures in a folder beside it.
 
 ### Changed
 
+- **One screen, less on it.** Before a file there is the drop zone and nothing else: the list
+  of every format folds under "What can it convert?". After a file is added the drop zone
+  shrinks to one line for adding more, and the formats come straight after it.
+- **Choose, then Convert.** Pressing a format chooses it; one Convert button converts. The
+  Convert button on every format is gone. What converting to the chosen format keeps and loses
+  is said once, beneath the formats, with its settings, where before it was repeated on every
+  tile.
+- **Formats beyond the first four fold under one line** ("More formats"), which names them and
+  opens on a press, and opens by itself while the chosen format is one of them.
+- **A quieter top.** The navigation carries About, Settings, GitHub and the theme; Trust,
+  Technical details, What's new and Security are in the footer. What's new is one line, and the
+  wordmark is smaller.
 - **The server can no longer be stopped by a name it cannot look up.** The rules that pass visit
   counts and accessibility checks on now look up the far end when a request comes, not when nginx
   starts. On 4 December 2026 a name that could not be found at startup stopped nginx and every
   site on the server for nearly seven hours. The site's nginx configuration needs a `resolver`
   line for this (`docs/deploy-digitalocean.md`).
+
+### Added
+
+- **Pictures beside the Markdown.** Converting anything with pictures to Markdown (a Word
+  document, a web page, a book, a presentation) gives a ZIP: the Markdown, and its pictures in
+  a folder named `images`, linked from it as `images/picture-1.png` and so on. The same picture
+  used twice is one file. A picture whose bytes are not the kind it claims is left out and its
+  description written instead. "Pictures" offers two other ways: inside the Markdown, as before,
+  or the descriptions only. With no pictures, Markdown is still one plain file.
+
+### Fixed
+
+- **Markdown that any editor reads back as written.** A heading with a line break in it came out
+  as a paragraph, since a Markdown heading cannot hold one; it now ends at the break, and what
+  follows is a paragraph under it. A space inside the edge of bold or slanted words was written
+  as `&#x20;`; it is moved outside them. A test reads the Markdown of every document sample back
+  and requires the same headings, list items and tables as the page it came from.
+- **Lists Word draws but the file no longer defines.** Word, tidying a document's lists, can
+  drop their definitions and keep the paragraphs that refer to them, and still draws those as
+  numbered lists. They were written as plain paragraphs; they are now numbered lists, as Word
+  shows them.
+- **An empty paragraph between list items no longer ends the list.** A numbered list with a
+  blank line between items came out as several lists, numbered "1." then "2)".
+- **Footnotes and endnotes are kept.** Each becomes a Markdown footnote (`[^1]`), and in a web
+  page a numbered note at the end that links back. A note referred to more than once is written
+  once. Before, the reference and the note were both dropped.
+- **No more lost words.** Text in text boxes is written after the paragraph that holds it, and
+  text wrapped in custom XML or moved with changes tracked is kept. Before, all three vanished.
+  Where moved text used to be is still left out, and so is a shape the document hides (marked
+  hidden, or styled invisible), picture or text box, with everything in it.
+- **Superscript and subscript stay that way in Markdown**, written as `<sup>` and `<sub>`. Before,
+  x² became x2 and mc² became mc2.
+- **Paragraphs in a table cell stay apart** in Markdown, with a line break between them. Before,
+  "1" and "second line" became "1second line". A table with no row of headers takes its first
+  row as them, rather than an empty one.
+- **Lists made by Word's list styles** (List Bullet, List Number) are lists. A numbered list
+  interrupted by a paragraph goes on counting, and starts again where Word says it does.
+- **Bold and italic from character styles** (Strong, Emphasis) are kept. A heading's own bold is
+  not written into it.
+- **Headings set by a style based on a heading**, or by the outline level on the paragraph, are
+  headings. A table of contents' heading is not.
+- **Links made with a HYPERLINK field** are links. Only web, mail and in-document addresses are kept.
+- **Code** is kept: text in a fixed-width typeface or a code style as `code`, paragraphs in a code
+  style as one code block, with their line breaks.
+- **A table of contents Word worked out is left out.** It repeated the headings with page numbers
+  that mean nothing once converted, and linked to places that were not there.
+- **Lists with a list inside them** are written tight in Markdown, without a blank line between
+  every item.
+- Two traps: a footnote referred to ten thousand times, and moved, boxed and noted text that must
+  not come across.
 
 ## 0.64.0
 

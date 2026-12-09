@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
-import { expectPrivate, open, watch } from './helpers'
+import { choose, expectPrivate, open, watch } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 
@@ -22,8 +22,8 @@ test('a PDF is offered to itself as "Split or take pages", and every page become
   await page.locator('#file-input').setInputFiles(fixture('pdf/full-of-things.pdf'))
   const tile = page.locator('[role="radio"][data-format="pdf"]')
   await expect(tile).toContainText('Split or take pages')
-  await expect(tile).toContainText('accessibility tags')
-  await tile.click()
+  await choose(page, 'pdf')
+  await expect(page.getByTestId('target-notes')).toContainText('accessibility tags')
   await expect(page.getByTestId('pdf-take-every')).toBeChecked()
   await page.getByTestId('convert').click()
   await expect(page.locator('.result-card')).toHaveCount(4, { timeout: 30_000 })
@@ -42,7 +42,7 @@ test('a PDF is offered to itself as "Split or take pages", and every page become
 test('a range of pages, as one PDF in the order written; and a range that cannot be read is refused in words', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('pdf/full-of-things.pdf'))
-  await page.locator('[role="radio"][data-format="pdf"]').click()
+  await choose(page, 'pdf')
   await page.getByTestId('pdf-take-range').check()
   await page.getByTestId('pdf-take-pages').fill('4, 2-1')
   await page.getByTestId('pdf-take-pages').blur()
@@ -54,7 +54,7 @@ test('a range of pages, as one PDF in the order written; and a range that cannot
 
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('pdf/full-of-things.pdf'))
-  await page.locator('[role="radio"][data-format="pdf"]').click()
+  await choose(page, 'pdf')
   await page.getByTestId('pdf-take-range').check()
   await page.getByTestId('pdf-take-pages').fill('9')
   await page.getByTestId('pdf-take-pages').blur()
@@ -65,7 +65,7 @@ test('a range of pages, as one PDF in the order written; and a range that cannot
 test('a PDF that keeps a layer hidden is not split, and is told how to get its pages instead', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('pdf/three-pages.pdf'))
-  await page.locator('[role="radio"][data-format="pdf"]').click()
+  await choose(page, 'pdf')
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card').getByTestId('file-note')).toContainText('Make pictures of its pages instead', { timeout: 30_000 })
 })

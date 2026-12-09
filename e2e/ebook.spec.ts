@@ -2,7 +2,8 @@
 // an EPUB; and a locked book is refused with the reason.
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
-import { describeDownload, expectPrivate, open, watch } from './helpers'
+import { choose, describeDownload, expectPrivate, open, watch } from './helpers'
+import { markdownOf } from '../fixtures/markdown-zip'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 const row = (page: import('@playwright/test').Page, label: string) => page.getByTestId('details').locator('dl > div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) })
@@ -13,7 +14,7 @@ for (const [path, name] of [['azw3/sample.azw3', 'AZW3'], ['azw3/packed.azw3', '
     await open(page)
     await page.locator('#file-input').setInputFiles(fixture(path))
     await expect(page.locator('.file-card')).toContainText(name)
-    await page.locator('[role="radio"][data-format="epub"]').click()
+    await choose(page, 'epub')
     await expect(page.locator('main')).toContainText('The pages, pictures, stylesheets, links and list of contents are kept')
     await expect(page.locator('main')).toContainText('A book is only as accessible as its publisher made it')
     await page.getByTestId('convert').click()
@@ -43,7 +44,7 @@ test('a copy-protected book is refused, with the reason, and its details say so 
   await page.locator('#file-input').setInputFiles(fixture('_traps/copy-protected.azw3'))
   await page.getByTestId('details-toggle').click()
   await expect(row(page, 'Copy protection').locator('dd')).toContainText('Yes (DRM). Omsett does not unlock books')
-  await page.locator('[role="radio"][data-format="epub"]').click()
+  await choose(page, 'epub')
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card')).toContainText('This book is copy-protected (DRM), and Omsett does not unlock books')
 })
@@ -53,7 +54,7 @@ test('a book is offered the book formats first, and then what else it can become
   await page.locator('#file-input').setInputFiles(fixture('azw3/sample.azw3'))
   await expect(page.locator('.file-card')).toContainText('AZW3')
   await expect(page.locator('[role="radio"][data-format]').first()).toHaveAttribute('data-format', 'epub')
-  for (const format of ['md', 'html', 'docx', 'pdf']) await expect(page.locator(`[role="radio"][data-format="${format}"]`)).toBeVisible()
+  for (const format of ['md', 'html', 'docx', 'pdf']) await expect(page.locator(`[role="radio"][data-format="${format}"]`)).toBeAttached()
 })
 
 for (const [path, to, ending] of [['epub/sample.epub', 'md', 'md'], ['epub/older.epub', 'docx', 'docx'], ['epub/sample.epub', 'pdf', 'pdf'], ['mobi/sample.mobi', 'html', 'html']] as const) {
@@ -61,7 +62,7 @@ for (const [path, to, ending] of [['epub/sample.epub', 'md', 'md'], ['epub/older
     const seen = await watch(page)
     await open(page)
     await page.locator('#file-input').setInputFiles(fixture(path))
-    await page.locator(`[role="radio"][data-format="${to}"]`).click()
+    await choose(page, to)
     await expect(page.locator('main')).toContainText('The whole book is set out as one document')
     await expect(page.locator('main')).toContainText('A book is only as accessible as its publisher made it')
     await expect(page.locator('main')).toContainText('The converted document may have more accessibility problems than the original')
@@ -69,15 +70,25 @@ for (const [path, to, ending] of [['epub/sample.epub', 'md', 'md'], ['epub/older
     const link = page.getByTestId('download')
     await expect(link).toBeVisible({ timeout: 90_000 })
     const output = await describeDownload(page, () => link.click())
-    expect(output.name).toBe(`${path.split('/')[1]!.split('.')[0]}.${ending}`)
+    // Markdown with pictures comes as a ZIP, the pictures in a folder beside it.
+    expect(output.name).toBe(`${path.split('/')[1]!.split('.')[0]}.${to === 'md' ? 'zip' : ending}`)
     // Markdown is any text at all, and is known only by its name.
     if (to !== 'md') expect(output.found.kind === 'known' && output.found.format.id).toBe(to)
     if (to === 'md') {
-      const text = output.bytes.toString('utf8')
+      const inside = await markdownOf({ name: output.name, format: 'zip', blob: new Blob([output.bytes]) }, 'md')
+      expect(inside.name).toBe('sample.md')
+      const text = await inside.blob.text()
       expect(text).toContain('# The first chapter')
       expect(text).toContain('| Format | Kind |')
-      expect(text).toContain('![A blue square](data:image/png;base64,')
+      expect(text).toContain('![A blue square](images/picture-1.png)')
       expect(text).not.toContain('[]()')
+      // Asked for, the pictures stay inside the one file.
+      await page.getByTestId('markdown-pictures-inside').check()
+      await expect(async () => {
+        const again = await describeDownload(page, () => link.click())
+        expect(again.name).toBe('sample.md')
+        expect(again.bytes.toString('utf8')).toContain('![A blue square](data:image/png;base64,')
+      }).toPass({ timeout: 30_000 })
     }
     if (to === 'html') expect(output.bytes.toString('utf8')).toMatch(/<h1[^>]*>The first chapter<\/h1>/)
     expectPrivate(page, seen)
@@ -89,7 +100,7 @@ for (const [path, name] of [['docx/sample.docx', 'sample'], ['md/sample.md', 'sa
     const seen = await watch(page)
     await open(page)
     await page.locator('#file-input').setInputFiles(fixture(path))
-    await page.locator('[role="radio"][data-format="epub"]').click()
+    await choose(page, 'epub')
     await expect(page.locator('main')).toContainText('A chapter starts at each main heading')
     await page.getByTestId('convert').click()
     const link = page.getByTestId('download')
@@ -116,7 +127,7 @@ test('a copy-protected EPUB is refused, with the reason', async ({ page }) => {
   await page.locator('#file-input').setInputFiles(fixture('_traps/copy-protected.epub'))
   await page.getByTestId('details-toggle').click()
   await expect(row(page, 'Copy protection').locator('dd')).toContainText('Yes (DRM). Omsett does not unlock books')
-  await page.locator('[role="radio"][data-format="pdf"]').click()
+  await choose(page, 'pdf')
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card')).toContainText('This book is copy-protected (DRM), and Omsett does not unlock books')
 })

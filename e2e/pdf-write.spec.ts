@@ -1,14 +1,14 @@
 // Writing PDF, in the page: a document becomes a tagged PDF, and nothing is fetched from anywhere else to do it.
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
-import { describeDownload, expectPrivate, open, watch } from './helpers'
+import { choose, describeDownload, expectPrivate, open, watch } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 
 async function toPdf(page: import('@playwright/test').Page, path: string) {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture(path))
-  await page.locator('[role="radio"][data-format="pdf"]').click()
+  await choose(page, 'pdf')
   await page.getByTestId('convert').click()
   const link = page.getByTestId('download')
   await expect(link).toBeVisible({ timeout: 60_000 })
@@ -38,7 +38,7 @@ test('PDF is offered among the first formats for a document, with what it keeps 
   const tile = page.locator('[role="radio"][data-format="pdf"]')
   await expect(tile).toBeVisible()
   await expect(tile).not.toHaveAttribute('aria-disabled', 'true')
-  await tile.click()
+  await choose(page, 'pdf')
   await expect(page.locator('main')).toContainText('The PDF is laid out afresh, on plain pages in one typeface, and is tagged')
 })
 
@@ -57,7 +57,7 @@ test('a page in Japanese is set in a Japanese typeface, fetched a piece at a tim
   const seen = await watch(page)
   await open(page)
   await page.locator('#file-input').setInputFiles({ name: 'report.html', mimeType: 'text/html', buffer: Buffer.from(`<html lang="ja"><h1>報告書</h1><p>${'これは日本語の文書です。'.repeat(8)}</p></html>`) })
-  await page.locator('[role="radio"][data-format="pdf"]').click()
+  await choose(page, 'pdf')
   await page.getByTestId('convert').click()
   const link = page.getByTestId('download')
   await expect(link).toBeVisible({ timeout: 60_000 })
@@ -78,7 +78,7 @@ test('a page in Japanese is set in a Japanese typeface, fetched a piece at a tim
 test('a page mostly in a script no typeface here draws is refused, and says what to choose instead', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles({ name: 'report.html', mimeType: 'text/html', buffer: Buffer.from(`<p>${'𓀀𓀁𓀂𓀃𓀄 '.repeat(10)}</p>`) })
-  await page.locator('[role="radio"][data-format="pdf"]').click()
+  await choose(page, 'pdf')
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card')).toContainText('Much of this page is in a script Omsett’s PDFs cannot draw yet'.replace('’', "'"))
   await expect(page.locator('.file-card')).toContainText('Choose DOCX or a web page, which keep every letter')
@@ -87,8 +87,7 @@ test('a page mostly in a script no typeface here draws is refused, and says what
 test('a photograph becomes a PDF of one page, by way of PNG, and says what such a PDF is', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('jpeg/sample.jpg'))
-  const tile = page.locator('[role="radio"][data-format="pdf"]')
-  await tile.click()
+  await choose(page, 'pdf')
   await expect(page.locator('main')).toContainText('The PDF is one page with the picture on it. It holds no text')
   await page.getByTestId('convert').click()
   const link = page.getByTestId('download')
@@ -103,7 +102,7 @@ test('a PDF is offered its pages as pictures, and never a drawing', async ({ pag
   // Pictures from a PDF are drawn by pdf.js: see pdf-pages.spec.ts.
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('pdf/sample.pdf'))
-  await expect(page.locator('[role="radio"][data-format="html"]')).toBeVisible()
+  await expect(page.locator('[role="radio"][data-format="html"]')).toBeAttached()
   await expect(page.locator('[role="radio"][data-format="png"]')).toHaveCount(1)
   await expect(page.locator('[role="radio"][data-format="svg"]')).toHaveCount(0)
 })
@@ -115,7 +114,7 @@ test('a workbook becomes a PDF with its table tagged, and a CSV becomes a Markdo
 
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('csv/sample.csv'))
-  await page.locator('[role="radio"][data-format="md"]').click()
+  await choose(page, 'md')
   await page.getByTestId('convert').click()
   const link = page.getByTestId('download')
   await expect(link).toBeVisible({ timeout: 30_000 })
@@ -128,7 +127,7 @@ test('a workbook becomes a PDF with its table tagged, and a CSV becomes a Markdo
 test('a workbook set out as a page puts all its sheets on it, when asked', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('xlsx/sample.xlsx'))
-  await page.locator('[role="radio"][data-format="html"]').click()
+  await choose(page, 'html')
   await expect(page.getByTestId('language')).toBeVisible()
   await page.getByTestId('sheet').selectOption({ label: 'All sheets (2)' })
   await page.getByTestId('convert').click()
