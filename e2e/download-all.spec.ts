@@ -1,7 +1,7 @@
 // Several results, downloaded together as one ZIP that Omsett itself packs.
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
-import { describeDownload, FIXTURE, open } from './helpers'
+import { FIXTURE, choose, describeDownload, open } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 
@@ -19,7 +19,7 @@ test('several results come down as one ZIP, with same-named files told apart', a
   // Two of these are called "sample" and will both become "sample.json".
   await page.locator('#file-input').setInputFiles([fixture('csv/sample.csv'), fixture('yaml/sample.yaml'), fixture('toml/sample.toml')])
   await expect(page.locator('.file-card')).toHaveCount(3)
-  await page.locator('[role="radio"][data-format="json"]').click()
+  await choose(page, 'json')
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card[data-status="done"]')).toHaveCount(3, { timeout: 20_000 })
 
@@ -38,7 +38,7 @@ test('several results come down as one ZIP, with same-named files told apart', a
   // What Omsett packed, Omsett reads: dropped back in, it is a ZIP that converts.
   await page.getByTestId('another').click()
   await page.locator('#file-input').setInputFiles({ name: 'omsett.zip', mimeType: 'application/zip', buffer: output.bytes })
-  await page.locator('[role="radio"][data-format="tar"]').click()
+  await choose(page, 'tar')
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card[data-status="done"]')).toHaveCount(1, { timeout: 20_000 })
 })

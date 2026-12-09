@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 import { detect } from '@omsett/detect'
 import { formatById, registry, switches } from '@omsett/registry'
-import { describeDownload, FIXTURE, open } from './helpers'
+import { FIXTURE, choose, describeDownload, open } from './helpers'
 
 interface Trap {
   file: string
@@ -115,7 +115,7 @@ for (const trap of traps) {
                     : ['webp', 'png']
       const target = trap.to ?? (trap.detect === usual ? otherwise : usual)
       if (trap.mismatch) await expect(note).toContainText('the contents are')
-      await page.locator(`[role="radio"][data-format="${target}"]`).click()
+      await choose(page, target)
       await convert.click()
       await expect(card).toHaveAttribute('data-status', /^(done|error)$/, { timeout: 30_000 })
       const outcome = (await card.getAttribute('data-status')) === 'done' ? 'succeeds' : 'fails'

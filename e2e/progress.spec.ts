@@ -2,7 +2,7 @@
 // `?slow=` holds each file for a moment before it is converted, so that state can be seen.
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
-import { FIXTURE, open } from './helpers'
+import { FIXTURE, choose, open } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 
@@ -35,7 +35,7 @@ test('several files: each says where it stands, and the batch says which it is o
   await open(page, '/?slow=1200')
   await page.locator('#file-input').setInputFiles([fixture('csv/sample.csv'), fixture('yaml/sample.yaml'), fixture('toml/sample.toml')])
   await expect(page.locator('.file-card')).toHaveCount(3)
-  await page.locator('[role="radio"][data-format="json"]').click()
+  await choose(page, 'json')
   await page.getByTestId('convert').click()
 
   const stages = page.getByTestId('file-stage')

@@ -213,20 +213,6 @@ export function useConversionQueue() {
     results.value = results.value.filter((r) => r.sourceId !== id)
   }
 
-  /** Choose a format and convert to it at once, with its usual settings. */
-  async function convertTo(id: string) {
-    // A press while another conversion is going is not lost: it waits its turn. Unless
-    // "Convert another" has been pressed meanwhile, which ends everything that was waiting.
-    const session = sessions
-    while (running) await running
-    if (session !== sessions) return
-    select(id)
-    if (targetId.value !== id) return
-    // The choices offered follow the selection; they are let settle before work starts.
-    await nextTick()
-    await convertAll()
-  }
-
   function select(id: string) {
     const target = targets.value.find((t) => t.format.id === id)
     if (!target?.route) return
@@ -585,7 +571,6 @@ export function useConversionQueue() {
     remove,
     select,
     convertAll,
-    convertTo,
     reset,
   }
 }

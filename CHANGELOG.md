@@ -9,9 +9,24 @@ A line beginning "Released" gives the date.
 
 ## Unreleased
 
-Word documents become much better Markdown. Footnotes come across as Markdown footnotes, and
-text in text boxes is no longer lost. Pictures now come in a folder beside the Markdown, in one
-ZIP, instead of as long runs of letters inside it.
+A calmer converter, and much better Markdown from Word. Drop a file, pick a format, press
+Convert: everything else is out of the way until it is wanted. Footnotes, text boxes and
+pictures now come through to Markdown, the pictures in a folder beside it.
+
+### Changed
+
+- **One screen, less on it.** Before a file there is the drop zone and nothing else: the list
+  of every format folds under "What can it convert?". After a file is added the drop zone
+  shrinks to one line for adding more, and the formats come straight after it.
+- **Choose, then Convert.** Pressing a format chooses it; one Convert button converts. The
+  Convert button on every format is gone. What converting to the chosen format keeps and loses
+  is said once, beneath the formats, with its settings, where before it was repeated on every
+  tile.
+- **Formats beyond the first four fold under one line** ("More formats"), which names them and
+  opens on a press, and opens by itself while the chosen format is one of them.
+- **A quieter top.** The navigation carries About, Settings, GitHub and the theme; Trust,
+  Technical details, What's new and Security are in the footer. What's new is one line, and the
+  wordmark is smaller.
 
 ### Added
 

@@ -71,3 +71,11 @@ export async function expectNoSeriousViolations(page: Page, label: string) {
     .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
   expect(serious, `axe, ${label}`).toEqual([])
 }
+
+/** Choose a format: from the large tiles, or from the folded list of more formats, opened first. */
+export async function choose(page: Page, id: string) {
+  const choice = page.locator(`[role="radio"][data-format="${id}"]`)
+  await expect(choice).toBeAttached()
+  if (!(await choice.isVisible())) await page.getByTestId('more-formats').click()
+  await choice.click()
+}

@@ -14,7 +14,7 @@ const props = defineProps<{
   /** True while a conversion is running. */
   busy?: boolean
 }>()
-const emit = defineEmits<{ select: [id: string]; convert: [id: string] }>()
+const emit = defineEmits<{ select: [id: string] }>()
 
 // A format that cannot be chosen says why when it is pressed, which is what a phone has in
 // place of hovering.
@@ -53,6 +53,28 @@ const listed = computed(() => {
 })
 const filterable = computed(() => others.value.length + unavailable.value.length > FILTER_FROM)
 
+// The rest of the formats fold away under one line, and open on a press. They are open while
+// the chosen format is one of them, so that a choice is never hidden.
+const more = ref(false)
+watch(
+  () => props.modelValue,
+  (id) => {
+    if (id && [...others.value, ...unavailable.value].some((t) => t.format.id === id)) more.value = true
+  },
+  { immediate: true },
+)
+watch(
+  () => props.targets,
+  () => (more.value = Boolean(props.modelValue && [...others.value, ...unavailable.value].some((t) => t.format.id === props.modelValue))),
+)
+/** "RTF, Plain text, EPUB and 7 not available": what is folded away, said in its line. */
+const moreLine = computed(() => {
+  const names = others.value.map((t) => t.format.name)
+  const shown = names.length > 4 ? `${names.slice(0, 4).join(', ')} and ${names.length - 4} more` : names.join(', ')
+  const not = unavailable.value.length ? `${unavailable.value.length} not available` : ''
+  return [shown, not].filter(Boolean).join('; ')
+})
+
 // What Omsett handles at all, shown before a file is dropped, by category.
 const supported = computed(() => {
   const byCategory = new Map<string, Format[]>()
@@ -78,8 +100,9 @@ function download(target: Target): string {
   return `downloads ${formatBytes(info.sizeBytes)} once`
 }
 
+/** The formats that can be moved to with the arrow keys: those on the screen, not folded away. */
 function choices(): HTMLElement[] {
-  return [...(group.value?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])]
+  return [...(group.value?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])].filter((radio) => radio.getClientRects().length > 0)
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -123,6 +146,9 @@ function onKeydown(event: KeyboardEvent) {
     <!-- Before a file: what it can become depends on the file, so nothing is offered yet. -->
     <div v-if="waiting" class="waiting" data-testid="picker-waiting">
       <p class="prompt">Add a file above to see what it can become.</p>
+      <!-- Every format, folded away: worth a look, but not before the drop zone. -->
+      <details class="all">
+        <summary data-testid="all-formats">What can it convert? {{ props.targets.length }} formats</summary>
       <dl class="supported">
         <div v-for="kind in supported" :key="kind.label">
           <dt>{{ kind.label }}</dt>
@@ -130,6 +156,7 @@ function onKeydown(event: KeyboardEvent) {
           <dd><template v-for="(format, at) in kind.formats" :key="format.id"><UTooltip :text="format.explain" :delay-duration="250" :content="{ side: 'top', sideOffset: 6, collisionPadding: 12 }" arrow :ui="{ content: 'tile-tip', text: 'tile-tip-text', arrow: 'tile-tip-arrow' }"><span class="known" :data-format="format.id" data-testid="known-format">{{ format.name }}</span></UTooltip><template v-if="at < kind.formats.length - 1">, </template></template></dd>
         </div>
       </dl>
+      </details>
     </div>
 
     <template v-else>
@@ -144,17 +171,18 @@ function onKeydown(event: KeyboardEvent) {
           :via-server="viaServer"
           :busy="busy ?? false"
           @select="emit('select', $event)"
-          @convert="emit('convert', $event)"
           @why="explain"
         />
       </div>
       <p v-else class="prompt">Nothing converts from this file yet.</p>
 
-      <div v-if="others.length + unavailable.length" class="index">
-        <div class="index-head">
-          <h3 class="index-title">{{ others.length ? 'More formats' : 'Not available for this file' }}</h3>
+      <details v-if="others.length + unavailable.length" class="index" :open="more" @toggle="more = ($event.target as HTMLDetailsElement).open">
+        <summary class="index-summary" data-testid="more-formats">
+          <span class="index-title">{{ others.length ? 'More formats' : 'Not available for this file' }}</span>
+          <span class="index-line">{{ moreLine }}</span>
+        </summary>
+        <div v-if="filterable" class="index-head">
           <input
-            v-if="filterable"
             v-model="filter"
             type="search"
             class="filter"
@@ -173,12 +201,11 @@ function onKeydown(event: KeyboardEvent) {
           :via-server="viaServer"
           :busy="busy ?? false"
           @select="emit('select', $event)"
-          @convert="emit('convert', $event)"
           @why="explain"
         />
         <p v-if="listed.length === 0" class="none">No format matches “{{ filter }}”.</p>
         <p v-if="why" class="why" data-testid="why" role="status">{{ why }}</p>
-      </div>
+      </details>
     </template>
   </div>
 </template>
@@ -199,6 +226,18 @@ function onKeydown(event: KeyboardEvent) {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+.all summary {
+  width: fit-content;
+  font-size: var(--text-small);
+  color: var(--muted);
+  cursor: pointer;
+}
+.all summary:hover {
+  color: var(--ink);
+}
+.all[open] summary {
+  margin-bottom: 0.75rem;
 }
 .supported {
   margin: 0;
@@ -240,11 +279,39 @@ function onKeydown(event: KeyboardEvent) {
   gap: 0.5rem 1rem;
   margin-bottom: 0.5rem;
 }
-.index-title {
-  margin: 0;
+.index-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  width: fit-content;
+  padding: 0.375rem 0;
   font-size: var(--text-small);
+  cursor: pointer;
+}
+.index-summary::-webkit-details-marker {
+  display: none;
+}
+.index-title {
+  font-weight: 700;
+}
+.index-title::before {
+  content: '+';
+  display: inline-block;
+  width: 1em;
   font-weight: 400;
+}
+.index[open] .index-title::before {
+  content: '−';
+}
+.index-line {
   color: var(--muted);
+}
+.index-summary:hover .index-line {
+  color: var(--ink);
+}
+.index[open] .index-summary {
+  margin-bottom: 0.5rem;
 }
 .filter {
   width: min(100%, 16rem);

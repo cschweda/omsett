@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
-import { describeDownload, open } from './helpers'
+import { choose, describeDownload, open } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 const row = (page: import('@playwright/test').Page, label: string) => page.getByTestId('details').locator('dl > div').filter({ has: page.locator('dt', { hasText: new RegExp(`^${label}$`) }) })
@@ -11,7 +11,7 @@ const row = (page: import('@playwright/test').Page, label: string) => page.getBy
 async function convert(page: import('@playwright/test').Page, path: string, to: string) {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture(path))
-  await page.locator(`[role="radio"][data-format="${to}"]`).click()
+  await choose(page, to)
   await page.getByTestId('convert').click()
   const link = page.getByTestId('download')
   await expect(link).toBeVisible({ timeout: 30_000 })
@@ -91,7 +91,7 @@ test('a sound file shows how long it runs and how it is stored, and that its tit
 test('a WAV holding MP3 is refused, with the name of what is inside', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('_traps/mp3-inside.wav'))
-  await page.locator('[role="radio"][data-format="aiff"]').click()
+  await choose(page, 'aiff')
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card')).toContainText('This WAV holds its sound as MP3, which Omsett cannot read yet. It reads sound that is stored unpacked')
 })
@@ -100,9 +100,9 @@ test('packing as MP3 offers how much to leave out, and the choice changes the fi
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('flac/sample.flac'))
   // The choice is for MP3 alone: a format that keeps everything has nothing to ask.
-  await page.locator('[role="radio"][data-format="wav"]').click()
+  await choose(page, 'wav')
   await expect(page.getByTestId('sound-quality')).toHaveCount(0)
-  await page.locator('[role="radio"][data-format="mp3"]').click()
+  await choose(page, 'mp3')
   await expect(page.getByTestId('sound-quality-standard')).toBeChecked()
   await expect(page.locator('main')).toContainText('MP3 leaves out sound to make the file small. It cannot be put back, so keep the original.')
 
@@ -124,7 +124,7 @@ test('packing as MP3 offers how much to leave out, and the choice changes the fi
 test('an MP3 unpacks to a WAV of the same length, with a warning that nothing is brought back', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('mp3/sample.mp3'))
-  await page.locator('[role="radio"][data-format="wav"]').click()
+  await choose(page, 'wav')
   await expect(page.locator('main')).toContainText('An MP3 has already left sound out. Converting it does not bring that back; the file only gets larger.')
   await page.getByTestId('convert').click()
   const link = page.getByTestId('download')
@@ -137,7 +137,7 @@ test('an MP3 unpacks to a WAV of the same length, with a warning that nothing is
 test('rubbish in the middle of an MP3 is refused, where a player would skip it', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('_traps/rubbish-in-the-middle.mp3'))
-  await page.locator('[role="radio"][data-format="wav"]').click()
+  await choose(page, 'wav')
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card')).toContainText('This MP3 is damaged: part-way through, it stops being MP3')
 })

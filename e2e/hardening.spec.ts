@@ -72,5 +72,6 @@ test('no more than a hundred files are taken at once', async ({ page }) => {
 test('metadata is declared as removed before converting', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(FIXTURE)
-  await expect(page.getByRole('radio', { name: /WebP/ })).toContainText('Author, location and other metadata are removed.')
+  await page.getByRole('radio', { name: /WebP/ }).click()
+  await expect(page.getByTestId('target-notes')).toContainText('Author, location and other metadata are removed.')
 })

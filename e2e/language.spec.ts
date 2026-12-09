@@ -1,7 +1,7 @@
 // The language option: a page made from Markdown has to say what language it is in.
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
-import { describeDownload, FIXTURE, open } from './helpers'
+import { FIXTURE, choose, describeDownload, open } from './helpers'
 
 const MARKDOWN = fileURLToPath(new URL('../fixtures/md/sample.md', import.meta.url))
 
@@ -15,7 +15,7 @@ test('appears only for a conversion that writes a page, set to the browser\'s la
 
   await page.locator('#file-input').setInputFiles(MARKDOWN)
   await expect(page.getByTestId('language')).toHaveCount(0)
-  await page.locator('[role="radio"][data-format="html"]').click()
+  await choose(page, 'html')
   // The test browsers say they read American English.
   await expect(page.getByTestId('language')).toHaveValue('en')
 })
@@ -23,7 +23,7 @@ test('appears only for a conversion that writes a page, set to the browser\'s la
 test('the page is marked with the language chosen, and again when it is changed', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(MARKDOWN)
-  await page.locator('[role="radio"][data-format="html"]').click()
+  await choose(page, 'html')
   await page.getByTestId('language').selectOption('fr')
   await page.getByTestId('convert').click()
   await expect(page.locator('.file-card[data-status="done"]')).toHaveCount(1)
@@ -43,7 +43,7 @@ test('a browser set to another language is offered that language first', async (
   const page = await context.newPage()
   await open(page)
   await page.locator('#file-input').setInputFiles(MARKDOWN)
-  await page.locator('[role="radio"][data-format="html"]').click()
+  await choose(page, 'html')
   await expect(page.getByTestId('language')).toHaveValue('de')
   await context.close()
 })

@@ -4,6 +4,8 @@ import { detect } from '@omsett/detect'
 import assets from '~/generated/engine-assets.json'
 import { registry } from '~/utils/registry'
 
+// Compact once there are files: a line to add more, so the formats come straight after it.
+defineProps<{ compact?: boolean }>()
 const emit = defineEmits<{ files: [files: File[]] }>()
 
 // Computed from the registry: every registered format's MIME types and extensions.
@@ -81,13 +83,13 @@ defineExpose({ focus: () => input.value?.focus(), loadSample })
 <template>
   <div
     class="drop"
-    :class="{ dragging }"
+    :class="{ dragging, compact }"
     @dragenter.prevent="dragging = true"
     @dragover.prevent="dragging = true"
     @dragleave.prevent="dragging = false"
     @drop.prevent="onDrop"
   >
-    <p class="call">Drop files here</p>
+    <p class="call">{{ compact ? 'Drop more files here' : 'Drop files here' }}</p>
     <div class="actions">
       <!-- A real file input is the control; drag-and-drop is an enhancement. -->
       <input
@@ -100,8 +102,8 @@ defineExpose({ focus: () => input.value?.focus(), loadSample })
         aria-describedby="drop-hint"
         @change="onChange"
       >
-      <label for="file-input" class="button choose">Choose files</label>
-      <template v-for="(sample, index) in samples" :key="sample.url">
+      <label for="file-input" class="button choose">{{ compact ? 'Choose more' : 'Choose files' }}</label>
+      <template v-for="(sample, index) in compact ? [] : samples" :key="sample.url">
         <button
           v-if="sample.label"
           type="button"
@@ -114,7 +116,7 @@ defineExpose({ focus: () => input.value?.focus(), loadSample })
         </button>
       </template>
     </div>
-    <p id="drop-hint" class="hint">You can also paste an image. Files are converted in this tab and are never uploaded.</p>
+    <p id="drop-hint" class="hint" :class="{ 'sr-only': compact }">You can also paste an image. Files are converted in this tab and are never uploaded.</p>
   </div>
 </template>
 
@@ -127,6 +129,19 @@ defineExpose({ focus: () => input.value?.focus(), loadSample })
   min-height: 240px;
   padding: var(--gutter);
   background: var(--surface);
+}
+.drop.compact {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 0.75rem 1rem;
+}
+.drop.compact .call {
+  font-size: var(--text-body);
+  letter-spacing: 0;
+  color: var(--muted);
 }
 .drop.dragging {
   background: var(--accent);

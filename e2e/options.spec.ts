@@ -1,7 +1,7 @@
 // The Convert button once there is something to convert, and the choices a table offers.
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
-import { FIXTURE, open } from './helpers'
+import { FIXTURE, choose, open } from './helpers'
 
 const fixture = (path: string) => fileURLToPath(new URL(`../fixtures/${path}`, import.meta.url))
 const after = (page: Page) => page.locator('[data-testid="text-compare"][data-ready="true"] [data-side="after"] [data-testid="text-contents"]')
@@ -11,10 +11,12 @@ test('the Convert button says what it will do and stays in sight once a format i
   await page.setViewportSize({ width: 1100, height: 520 })
   await open(page)
   const convert = page.getByTestId('convert')
-  await expect(convert).toHaveText('Convert')
+  // Before a file there is nothing to convert, and no button.
+  await expect(convert).toHaveCount(0)
   await expect(page.getByTestId('convert-summary')).toHaveCount(0)
 
   await page.locator('#file-input').setInputFiles(FIXTURE)
+  await expect(convert).toHaveText('Convert')
   // Chosen from the top of the list, with the button far below it.
   const target = page.locator('[role="radio"][data-format="webp"]')
   await target.scrollIntoViewIfNeeded()
@@ -34,28 +36,28 @@ test('several files are counted on the button\'s line', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles([fixture('csv/sample.csv'), fixture('yaml/sample.yaml')])
   await expect(page.locator('.file-card')).toHaveCount(2)
-  await page.locator('[role="radio"][data-format="json"]').click()
+  await choose(page, 'json')
   await expect(page.getByTestId('convert-summary')).toHaveText('2 files → JSON')
 })
 
 test('a table offers its two choices, and only a table does', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(FIXTURE)
-  await page.locator('[role="radio"][data-format="webp"]').click()
+  await choose(page, 'webp')
   await expect(page.getByTestId('header-row')).toHaveCount(0)
   await page.locator('.file-card').getByRole('button', { name: /Remove/ }).click()
 
   await page.locator('#file-input').setInputFiles(fixture('yaml/sample.yaml'))
-  await page.locator('[role="radio"][data-format="json"]').click()
+  await choose(page, 'json')
   await expect(page.getByTestId('header-row')).toHaveCount(0)
   await page.locator('.file-card').getByRole('button', { name: /Remove/ }).click()
 
   await page.locator('#file-input').setInputFiles(fixture('xlsx/sample.xlsx'))
-  await page.locator('[role="radio"][data-format="json"]').click()
+  await choose(page, 'json')
   await expect(page.getByTestId('header-row')).toBeChecked()
   await expect(page.getByTestId('shape')).toHaveValue('records')
   // A table to a table has one shape, so only the first choice is offered.
-  await page.locator('[role="radio"][data-format="csv"]').click()
+  await choose(page, 'csv')
   await expect(page.getByTestId('header-row')).toBeChecked()
   await expect(page.getByTestId('shape')).toHaveCount(0)
 })
@@ -63,7 +65,7 @@ test('a table offers its two choices, and only a table does', async ({ page }) =
 test('a workbook with no row of names keeps every row, and the result can be reshaped', async ({ page }) => {
   await open(page)
   await page.locator('#file-input').setInputFiles(fixture('xlsx/sample.xlsx'))
-  await page.locator('[role="radio"][data-format="json"]').click()
+  await choose(page, 'json')
   await page.getByTestId('convert').click()
   await expect(after(page)).toContainText('"name": "Ada Lovelace"')
 
