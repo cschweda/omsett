@@ -11,3 +11,12 @@ onlyBuiltDependencies:
 # A version published less than three days ago is not chosen when dependencies are resolved.
 # Most bad releases are found and pulled within that time. In minutes.
 minimumReleaseAge: 4320
+
+# Versions held above a published advisory, where the package that pulls one in has not moved yet.
+overrides:
+  # GHSA-ghv9-86vm-4v8m (critical, Windows command injection), through nuxt > @nuxt/devtools > execa.
+  cross-spawn: ^7.1.2
+  # A run of advisories in tar below 8 (December 2026), through nuxt's build tooling >
+  # @vercel/nft > @mapbox/node-pre-gyp, which asks for tar 7 and uses it only to unpack
+  # prebuilt binaries; Omsett's build unpacks none.
+  '@mapbox/node-pre-gyp>tar': ^8.0.5
