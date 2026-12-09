@@ -7,6 +7,16 @@ The paragraph that opens a version is its teaser: the home page shows its first 
 in the "What's new" banner, so keep it to two or three sentences on what a visitor will notice.
 A line beginning "Released" gives the date.
 
+## Unreleased
+
+### Changed
+
+- **The server can no longer be stopped by a name it cannot look up.** The rules that pass visit
+  counts and accessibility checks on now look up the far end when a request comes, not when nginx
+  starts. On 4 December 2026 a name that could not be found at startup stopped nginx and every
+  site on the server for nearly seven hours. The site's nginx configuration needs a `resolver`
+  line for this (`docs/deploy-digitalocean.md`).
+
 ## 0.64.0
 
 Released 26 November 2026.

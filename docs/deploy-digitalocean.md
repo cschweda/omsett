@@ -279,12 +279,26 @@ file and check it". The file goes to your own domain, and nginx passes it on.
    served from the site that is named, so a copy left pointing at someone else's name counts
    nothing.
 
-2. **Deploy.** The build writes the forwarding rules into `headers.nginx`, and the publish
+2. **Give nginx a resolver.** The rules look the far end's name up when a request comes, not
+   when nginx starts, so that a name that cannot be found at that moment (DNS restarting after an
+   upgrade, as on 4 December 2026) cannot stop nginx and every site on the server. For that, nginx
+   needs to be told where to ask. In the site's nginx configuration in Forge, inside the
+   `server { }` block, after `ssl_dhparam`, add:
+
+   ```nginx
+   resolver 127.0.0.53 valid=300s;
+   resolver_timeout 5s;
+   ```
+
+   `127.0.0.53` is Ubuntu's own resolver (systemd-resolved). Do this **before** deploying: without
+   it the rules answer every request with a 502, though nginx itself starts and serves the site.
+
+3. **Deploy.** The build writes the forwarding rules into `headers.nginx`, and the publish
    script reloads nginx because that file changed. If the deploy log ends with a warning that
    nginx could not be reloaded, reload it once from Forge (the server's **Restart → Reload
    nginx**), or as root: `nginx -t && service nginx reload`.
 
-3. **Check.**
+4. **Check.**
    - Visits: open the site, then Plausible's dashboard. The visit should appear within a
      minute. Plausible may go on saying it "couldn't detect" its snippet, because there is
      none to detect; the numbers are what tell you it works. In the browser's developer tools,
@@ -303,7 +317,8 @@ For the record, and for a server that is not nginx. Counting visits is one locat
 `/analyze` (POST, at most 26 MB) and `/reports` (POST, at most 4 MB), each passed to the same
 path under the checker's `/api/`. Every one checks the certificate of the server it forwards
 to, sends on the visitor's address and nothing else of theirs (no cookie, no authorization),
-and refuses any other method. They are written by `forwardingRules` in
+and refuses any other method. The far end's name is held in a variable, so that nginx looks it
+up at each request through the server's `resolver` and never at startup. They are written by `forwardingRules` in
 `apps/web/security-headers.ts`, and CI has nginx itself confirm it accepts them.
 
 What a visitor can do about counting is on the site's Settings page: turn it off, or it is off

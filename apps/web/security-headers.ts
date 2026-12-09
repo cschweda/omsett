@@ -125,6 +125,15 @@ const passOn = (host: string) => [
   '    proxy_http_version 1.1;',
 ]
 
+/**
+ * Where a rule passes a request on. The address is held in a variable so that nginx looks the
+ * name up when a request comes, through the server's `resolver`, and not when it starts: a name
+ * nginx cannot look up at startup stops it, and with it every site the server holds (as on
+ * 4 December 2026, when the server's DNS was restarting). With a variable, nginx no longer
+ * passes the query string on by itself, so it is added.
+ */
+const forwardTo = (host: string, path: string) => [`    set $forward_host ${host};`, `    proxy_pass https://$forward_host${path}$is_args$args;`]
+
 /** nginx locations for what this copy passes on. Empty for a copy that passes on nothing. */
 export function forwardingRules({ visitsSite, checker }: Forwarding): string {
   const out: string[] = []
@@ -135,7 +144,7 @@ export function forwardingRules({ visitsSite, checker }: Forwarding): string {
       'location = /api/event {',
       '    limit_except POST { deny all; }',
       '    client_max_body_size 2k;',
-      '    proxy_pass https://plausible.io/api/event;',
+      ...forwardTo('plausible.io', '/api/event'),
       ...passOn('plausible.io'),
       '}',
     )
@@ -146,7 +155,7 @@ export function forwardingRules({ visitsSite, checker }: Forwarding): string {
       `location = /api/accessibility/${path} {`,
       `    limit_except ${method} { deny all; }`,
       ...lines,
-      `    proxy_pass https://${site}/api/${path};`,
+      ...forwardTo(site, `/api/${path}`),
       '    proxy_set_header Origin "";',
       ...passOn(site),
       '}',
