@@ -3694,6 +3694,28 @@ trap(
     "Two million paragraphs with nothing in them: twelve megabytes of tags, 18 KB as a file, and over a gigabyte once read. The tags are counted before any is read.",
     "docx", group="documents", node="fails", note="This document is too large to convert in a browser",
 )
+FOOTNOTE_OF = lambda inner: ('<w:footnotes %s><w:footnote w:id="1"><w:p>%s</w:p></w:footnote></w:footnotes>' % (WNS, inner)).encode()
+trap(
+    "a-note-named-ten-thousand-times.docx",
+    doc({"word/document.xml": body_of('<w:p><w:r><w:t>Named.</w:t></w:r>' + '<w:r><w:footnoteReference w:id="1"/></w:r>' * 10_000 + "</w:p>")},
+        {"word/footnotes.xml": FOOTNOTE_OF('<w:r><w:t>%s</w:t></w:r><w:r><w:footnoteReference w:id="1"/></w:r>' % ("words " * 40_000))}),
+    "A footnote of 240 KB, referred to ten thousand times and once by itself. Copied out for each reference it would be over two gigabytes; "
+    "it is written once, and every reference points to it.",
+    "docx", group="documents", node="succeeds",
+)
+trap(
+    "moved-boxed-and-noted.docx",
+    doc({"word/document.xml": body_of(
+        '<w:p><w:moveFrom w:id="1"><w:r><w:t>SECRET-WHERE-IT-WAS </w:t></w:r></w:moveFrom><w:moveTo w:id="2"><w:r><w:t>Moved here.</w:t></w:r></w:moveTo></w:p>'
+        '<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:drawing><w:txbxContent><w:p><w:r><w:t>SECRET-IN-A-HIDDEN-BOX</w:t></w:r></w:p></w:txbxContent></w:drawing></w:r>'
+        '<w:del w:id="3"><w:r><w:footnoteReference w:id="1"/></w:r></w:del><w:r><w:t>Shown.</w:t></w:r></w:p>'
+        '<w:p><w:r><w:drawing><wp:anchor xmlns:wp="w"><wp:docPr id="1" name="Box" hidden="1"/><w:txbxContent><w:p><w:r><w:t>SECRET-IN-A-HIDDEN-SHAPE</w:t></w:r></w:p></w:txbxContent></wp:anchor></w:drawing></w:r>'
+        '<w:r><w:pict><v:shape xmlns:v="v" style="visibility:hidden"><w:txbxContent><w:p><w:r><w:t>SECRET-IN-AN-INVISIBLE-SHAPE</w:t></w:r></w:p></w:txbxContent></v:shape></w:pict></w:r></w:p>'
+    )}, {"word/footnotes.xml": FOOTNOTE_OF('<w:r><w:t>SECRET-NOTE-OF-DELETED-TEXT</w:t></w:r>')}),
+    "Text moved with changes tracked, still in the file where it was; a text box in a run marked hidden, one in a shape marked hidden and one in a shape styled invisible; and a footnote whose only "
+    "reference was deleted. None of them is what the document says, and none is carried across.",
+    "docx", group="documents", node="succeeds", absent="SECRET-",
+)
 HIDDEN_SHAPE = b'<p:sp><p:nvSpPr><p:cNvPr id="99" name="Hidden" hidden="1"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:txBody><a:bodyPr/><a:p><a:r><a:t>SECRET-HIDDEN-SHAPE</a:t></a:r></a:p></p:txBody></p:sp></p:spTree>'
 trap(
     "hidden-spelled-another-way.pptx",

@@ -324,6 +324,15 @@ build by `apps/web/scripts/write-headers.ts`.
   (`xmllint --relaxng OpenDocument-v1.3-schema.rng content.xml`, and the same for `styles.xml`,
   `meta.xml`, and the manifest schema for `META-INF/manifest.xml`). Each must validate. Its first
   entry is `mimetype`, stored (`writeZip(…, { stored })`).
+- **A Word document is read for everything its author wrote** (`docx-read.ts`): footnotes and
+  endnotes (each written once, however often it is referred to), text boxes (written after their
+  paragraph, from the first of `mc:AlternateContent`'s two versions only, and never from a shape
+  `hiddenShape` finds hidden), custom XML and text
+  moved with changes tracked (but never where it was moved from). A style's settings are found
+  through `fromStyles`, which follows `basedOn` no further than 32 styles. A HYPERLINK field makes
+  a link only to a web, mail or in-document address. Word's worked-out table of contents is
+  left out. Superscript and subscript are written in Markdown as tags (`MARKDOWN_HANDLERS` in
+  `markup/index.ts`), since without them x² reads x2.
 - **What a document's author deleted or hid is never carried across**: tracked deletions,
   hidden text, comments, author names; and from a presentation, hidden slides. There is a trap
   for each. Speaker notes are left out too, unless the person converting asks for them, each

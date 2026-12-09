@@ -5577,6 +5577,32 @@
     "to": null
   },
   {
+    "file": "a-note-named-ten-thousand-times.docx",
+    "group": "documents",
+    "why": "A footnote of 240 KB, referred to ten thousand times and once by itself. Copied out for each reference it would be over two gigabytes; it is written once, and every reference points to it.",
+    "detect": "docx",
+    "mismatch": false,
+    "guard": "ok",
+    "node": "succeeds",
+    "browser": "succeeds",
+    "note": null,
+    "absent": null,
+    "to": null
+  },
+  {
+    "file": "moved-boxed-and-noted.docx",
+    "group": "documents",
+    "why": "Text moved with changes tracked, still in the file where it was; a text box in a run marked hidden, one in a shape marked hidden and one in a shape styled invisible; and a footnote whose only reference was deleted. None of them is what the document says, and none is carried across.",
+    "detect": "docx",
+    "mismatch": false,
+    "guard": "ok",
+    "node": "succeeds",
+    "browser": "succeeds",
+    "note": null,
+    "absent": "SECRET-",
+    "to": null
+  },
+  {
     "file": "hidden-spelled-another-way.pptx",
     "group": "slides",
     "why": "A slide hidden with the word \"false\" where most files write \"0\", and a text box hidden in the editor on a slide that is shown. Neither was shown to the audience, and neither is carried across.",

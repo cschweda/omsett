@@ -222,11 +222,159 @@ async function htmlToMarkdown(text: string): Promise<string> {
     .use(liftUnknown, sanitize.defaultSchema)
     .use(sanitize.default, { ...withPictures(sanitize.defaultSchema), clobberPrefix: 'user-content-' })
     .use(onlyPictures)
-    .use(toMarkdown.default)
+    .use(toMarkdown.default, { handlers: MARKDOWN_HANDLERS as never })
     .use(gfm.default)
+    .use(tidyMarkdown)
     .use(stringify.default, { bullet: '-', emphasis: '*', fences: true, rule: '-' })
     .process(text)
   return String(written)
+}
+
+interface Element extends Tree {
+  properties?: Record<string, unknown>
+}
+interface Md {
+  type: string
+  value?: string
+  ordered?: boolean | null
+  start?: number | null
+  children?: Md[]
+  [key: string]: unknown
+}
+/** What rehype-remark hands a handler: enough of it to read an element's children. */
+interface ToMarkdown {
+  all(node: Element): Md[]
+  toFlow(nodes: Md[]): Md[]
+  patch(from: Element, to: Md): void
+}
+
+/** The words of an element, as they read. */
+function wordsOf(node: Tree): string {
+  let words = ''
+  const pending = [node]
+  while (pending.length > 0) {
+    const part = pending.pop()!
+    if (part.type === 'text') words += part.value ?? ''
+    pushAll(pending, part.children)
+  }
+  return words
+}
+const htmlText = (words: string) => words.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+/** The name a note goes by in Markdown, from the address of its link or its own id: "fn-3" → "3". */
+const noteLabel = (address: string) => address.replace(/^#/, '').replace(/^(?:user-content-)+/, '').replace(/^fn-?/, '') || '1'
+const isNoteLink = (node: Tree) => node.type === 'element' && node.tagName === 'a' && (node as Element).properties?.dataFootnoteRef !== undefined
+const isBackLink = (node: Tree) => node.type === 'element' && node.tagName === 'a' && (node as Element).properties?.dataFootnoteBackref !== undefined
+
+/** The inside of a block, as words on one line: Markdown's tables hold nothing else. */
+function inOneLine(nodes: Md[], depth = 0): Md[] {
+  if (depth > MAX_DEPTH) throw new Refusal(TOO_DEEP)
+  const lines: Md[][] = []
+  for (const node of nodes) {
+    if (node.type === 'paragraph' || node.type === 'heading') lines.push(node.children ?? [])
+    else if (node.type === 'list') {
+      for (const [n, item] of (node.children ?? []).entries()) {
+        const mark = node.ordered ? `${(node.start ?? 1) + n}. ` : '- '
+        lines.push([{ type: 'text', value: mark }, ...inOneLine(item.children ?? [], depth + 1)])
+      }
+    } else if (node.type === 'code') lines.push([{ type: 'inlineCode', value: node.value ?? '' }])
+    else if (node.children && !['link', 'emphasis', 'strong', 'delete', 'linkReference'].includes(node.type)) lines.push(inOneLine(node.children, depth + 1))
+    else if (lines.length === 0 || node.type === 'break') lines.push(node.type === 'break' ? [] : [node])
+    else lines.at(-1)!.push(node)
+  }
+  const out: Md[] = []
+  for (const line of lines.filter((words) => words.length > 0)) {
+    if (out.length > 0) out.push({ type: 'html', value: '<br>' })
+    out.push(...line.map((node) => (node.type === 'break' ? { type: 'html', value: '<br>' } : node)))
+  }
+  return out
+}
+
+/**
+ * How some elements are written in Markdown where rehype-remark would lose them. Superscript
+ * and subscript have no Markdown of their own and would become plain letters, so that x² read
+ * x2: they are written as the tags. A note becomes a Markdown footnote. A table cell holding
+ * more than one paragraph keeps them apart with a line break, the only one a table can hold.
+ */
+const MARKDOWN_HANDLERS = {
+  sup: (state: ToMarkdown, node: Element): Md => {
+    const note = (node.children ?? []).find(isNoteLink) as Element | undefined
+    if (note) {
+      const label = noteLabel(String(note.properties?.href ?? ''))
+      return { type: 'footnoteReference', identifier: label, label }
+    }
+    return { type: 'html', value: `<sup>${htmlText(wordsOf(node))}</sup>` }
+  },
+  sub: (_state: ToMarkdown, node: Element): Md => ({ type: 'html', value: `<sub>${htmlText(wordsOf(node))}</sub>` }),
+  a: (state: ToMarkdown, node: Element): Md | Md[] | undefined => {
+    if (isBackLink(node)) return undefined
+    if (isNoteLink(node)) {
+      const label = noteLabel(String(node.properties?.href ?? ''))
+      return { type: 'footnoteReference', identifier: label, label }
+    }
+    const result: Md = { type: 'link', url: String(node.properties?.href ?? ''), title: node.properties?.title ? String(node.properties.title) : null, children: state.all(node) }
+    state.patch(node, result)
+    return result
+  },
+  section: (state: ToMarkdown, node: Element): Md[] => {
+    if (node.properties?.dataFootnotes === undefined) return state.toFlow(state.all(node))
+    // The notes, each as a footnote, and not the heading over them.
+    const notes: Md[] = []
+    const pending: Tree[] = [...(node.children ?? [])]
+    while (pending.length > 0) {
+      const part = pending.shift()!
+      if (part.type !== 'element') continue
+      if (part.tagName === 'li') {
+        const label = noteLabel(String((part as Element).properties?.id ?? ''))
+        const children = state.toFlow(state.all(part as Element))
+        // The space before the link back, now that the link is gone.
+        const last = children.at(-1)?.children?.at(-1)
+        if (last?.type === 'text' && typeof last.value === 'string') last.value = last.value.trimEnd()
+        notes.push({ type: 'footnoteDefinition', identifier: label, label, children })
+      } else if (part.tagName === 'ol' || part.tagName === 'ul') pending.unshift(...(part.children ?? []))
+    }
+    return notes
+  },
+  td: (state: ToMarkdown, node: Element): Md => cell(state, node),
+  th: (state: ToMarkdown, node: Element): Md => cell(state, node),
+}
+/**
+ * Two things rehype-remark does that a person would not write. A list whose items hold a line
+ * and a list inside it is written with a blank line between every item; it is set tight. And a
+ * table with no row of headers is given an empty one, since Markdown's tables must have one; its
+ * first row is taken as the headers instead, as everyone who writes Markdown does.
+ */
+function tidyMarkdown() {
+  return (tree: Md) => {
+    const pending = [tree]
+    while (pending.length > 0) {
+      const node = pending.pop()!
+      if (node.type === 'list') {
+        const items = node.children ?? []
+        const tight = items.every((item) => {
+          const parts = item.children ?? []
+          return parts.filter((part) => part.type !== 'list').length <= 1 && parts.every((part) => part.type === 'paragraph' || part.type === 'list') && (parts[0]?.type ?? 'paragraph') === 'paragraph'
+        })
+        if (tight) {
+          node.spread = false
+          for (const item of items) item.spread = false
+        }
+      } else if (node.type === 'table') {
+        const [head, next] = node.children ?? []
+        const empty = (row: Md | undefined) => (row?.children ?? []).every((cell) => (cell.children ?? []).length === 0)
+        if (head && next && empty(head)) node.children = node.children!.slice(1)
+      }
+      for (const kid of node.children ?? []) pending.push(kid)
+    }
+  }
+}
+
+function cell(state: ToMarkdown, node: Element): Md {
+  const result: Md = { type: 'tableCell', children: inOneLine(state.all(node)) }
+  state.patch(node, result)
+  // Kept for rehype-remark, which spreads a cell across the rows and columns it spans.
+  const { rowSpan, colSpan } = node.properties ?? {}
+  if (rowSpan || colSpan) result.data = { ...(rowSpan ? { hastUtilToMdastTemporaryRowSpan: rowSpan } : {}), ...(colSpan ? { hastUtilToMdastTemporaryColSpan: colSpan } : {}) }
+  return result
 }
 
 /** A whole page around a body that has already been cleaned. */

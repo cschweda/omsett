@@ -7,6 +7,42 @@ The paragraph that opens a version is its teaser: the home page shows its first 
 in the "What's new" banner, so keep it to two or three sentences on what a visitor will notice.
 A line beginning "Released" gives the date.
 
+## Unreleased
+
+Word documents become much better Markdown. Footnotes come across as Markdown footnotes, and
+text in text boxes is no longer lost. Lists, headings, code, links, x² and table cells now come
+out as they were written.
+
+### Fixed
+
+- **Footnotes and endnotes are kept.** Each becomes a Markdown footnote (`[^1]`), and in a web
+  page a numbered note at the end that links back. A note referred to more than once is written
+  once. Before, the reference and the note were both dropped.
+- **No more lost words.** Text in text boxes is written after the paragraph that holds it, and
+  text wrapped in custom XML or moved with changes tracked is kept. Before, all three vanished.
+  Where moved text used to be is still left out, and so is a shape the document hides (marked
+  hidden, or styled invisible), picture or text box, with everything in it.
+- **Superscript and subscript stay that way in Markdown**, written as `<sup>` and `<sub>`. Before,
+  x² became x2 and mc² became mc2.
+- **Paragraphs in a table cell stay apart** in Markdown, with a line break between them. Before,
+  "1" and "second line" became "1second line". A table with no row of headers takes its first
+  row as them, rather than an empty one.
+- **Lists made by Word's list styles** (List Bullet, List Number) are lists. A numbered list
+  interrupted by a paragraph goes on counting, and starts again where Word says it does.
+- **Bold and italic from character styles** (Strong, Emphasis) are kept. A heading's own bold is
+  not written into it.
+- **Headings set by a style based on a heading**, or by the outline level on the paragraph, are
+  headings. A table of contents' heading is not.
+- **Links made with a HYPERLINK field** are links. Only web, mail and in-document addresses are kept.
+- **Code** is kept: text in a fixed-width typeface or a code style as `code`, paragraphs in a code
+  style as one code block, with their line breaks.
+- **A table of contents Word worked out is left out.** It repeated the headings with page numbers
+  that mean nothing once converted, and linked to places that were not there.
+- **Lists with a list inside them** are written tight in Markdown, without a blank line between
+  every item.
+- Two traps: a footnote referred to ten thousand times, and moved, boxed and noted text that must
+  not come across.
+
 ## 0.64.0
 
 Released 26 November 2026.

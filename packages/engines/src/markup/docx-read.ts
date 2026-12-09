@@ -196,65 +196,137 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
     if (a['@Id']) links.set(a['@Id'], { target: a['@Target'] ?? '', external: a['@TargetMode'] === 'External' })
   }
 
-  // Which styles are headings, and at what level. A style is a heading by its name ("heading
-  // 2") or by the outline level it sets, whatever language Word named it in.
-  const headings = new Map<string, number>()
-  const quotes = new Set<string>()
   const stylesRoot = root('word/styles.xml', 'styles')
-  // Text can be hidden by the style it is given as well as on the spot, and a style can take
-  // it from the style it is based on. What each style says, and what it is based on.
-  const hiding = new Map<string, { hidden: boolean | undefined; basedOn: string | undefined }>()
-  /** Whether a style hides its text: true, false, or undefined where it and its line say nothing. */
-  const hiddenBy = (id: string | undefined): boolean | undefined => {
+  // Every style, by its id: what it is called, what it is based on, and what it sets. A style
+  // takes what it does not say from the style it is based on, so a question about a style is
+  // asked of it and then of each style under it, no further than a chain of 32.
+  const styles = new Map<string, { name: string; basedOn: string | undefined; rPr: Node | undefined; pPr: Node | undefined }>()
+  for (const style of all(stylesRoot ?? {}, 'style')) {
+    const id = attrs(style)['@styleId']
+    if (id) styles.set(id, { name: (value(child(style, 'name')) ?? '').toLowerCase(), basedOn: value(child(style, 'basedOn')), rPr: child(style, 'rPr'), pPr: child(style, 'pPr') })
+  }
+  /** The first answer a style or one under it gives, or undefined if none gives one. */
+  function fromStyles<T>(id: string | undefined, ask: (style: { name: string; rPr: Node | undefined; pPr: Node | undefined }) => T | undefined): T | undefined {
     for (let hops = 0; id !== undefined && hops < 32; hops++) {
-      const style = hiding.get(id)
+      const style = styles.get(id)
       if (!style) return undefined
-      if (style.hidden !== undefined) return style.hidden
+      const answer = ask(style)
+      if (answer !== undefined) return answer
       id = style.basedOn
     }
     return undefined
   }
+
   const vanishOf = (props: Node | undefined) => {
     const setting = props && child(props, 'vanish')
     return setting ? on(setting) : undefined
   }
+  /** Whether a style hides its text: true, false, or undefined where it and its line say nothing. */
+  const hiddenBy = (id: string | undefined): boolean | undefined => fromStyles(id, (style) => vanishOf(style.rPr))
   // What the document says of all its text, where nothing nearer says otherwise.
-  const hiddenByDefault = vanishOf(child(child(child(stylesRoot ?? {}, 'docDefaults') ?? {}, 'rPrDefault') ?? {}, 'rPr')) ?? false
-  for (const style of all(stylesRoot ?? {}, 'style')) {
-    const id = attrs(style)['@styleId']
-    if (!id) continue
-    hiding.set(id, { hidden: vanishOf(child(style, 'rPr')), basedOn: value(child(style, 'basedOn')) })
-    const name = (value(child(style, 'name')) ?? '').toLowerCase()
-    const outline = value(child(child(style, 'pPr') ?? {}, 'outlineLvl'))
-    const named = /^heading ([1-9])$/.exec(name)
-    if (named) headings.set(id, Math.min(6, Number(named[1])))
-    else if (name === 'title') headings.set(id, 1)
-    else if (outline !== undefined && /^[0-8]$/.test(outline)) headings.set(id, Math.min(6, Number(outline) + 1))
-    if (name === 'quote' || name === 'intense quote') quotes.add(id)
-  }
-  // Documents made without a styles part still name their headings the usual way.
-  const headingOf = (id: string | undefined) => {
-    if (!id) return 0
-    return headings.get(id) ?? (/^heading[1-6]$/i.test(id) ? Number(id.at(-1)) : /^title$/i.test(id) ? 1 : 0)
-  }
+  const defaultRun = child(child(child(stylesRoot ?? {}, 'docDefaults') ?? {}, 'rPrDefault') ?? {}, 'rPr')
+  const hiddenByDefault = vanishOf(defaultRun) ?? false
 
-  // Which lists are numbered and which are bulleted, level by level.
-  const numbering = root('word/numbering.xml', 'numbering')
-  const formats = new Map<string, Map<string, string>>()
-  for (const abstract of all(numbering ?? {}, 'abstractNum')) {
-    const levels = new Map<string, string>()
-    for (const level of all(abstract, 'lvl')) levels.set(attrs(level)['@ilvl'] ?? '0', value(child(level, 'numFmt')) ?? 'decimal')
-    formats.set(attrs(abstract)['@abstractNumId'] ?? '', levels)
+  /**
+   * The level of heading a paragraph is, or 0 if it is not one. A paragraph says so itself by
+   * the outline level it sets; else its style, or one under it, by its name ("heading 2") or
+   * its outline level, whatever language Word named it in. Level 9 is body text. A table of
+   * contents' styles are not headings, though Word bases its own on Heading 1.
+   */
+  const headingOf = (id: string | undefined, props?: Node): number => {
+    const level = (outline: string | undefined) => (outline === undefined || !/^\d$/.test(outline) ? undefined : outline === '9' ? 0 : Math.min(6, Number(outline) + 1))
+    const own = level(value(child(props ?? {}, 'outlineLvl')))
+    if (own !== undefined) return own
+    if (!id) return 0
+    const found = fromStyles(id, (style) => {
+      if (/^toc\b/.test(style.name)) return 0
+      const named = /^heading ([1-9])$/.exec(style.name)
+      if (named) return Math.min(6, Number(named[1]))
+      if (style.name === 'title') return 1
+      return level(value(child(style.pPr ?? {}, 'outlineLvl')))
+    })
+    // Documents made without a styles part still name their headings the usual way.
+    return found ?? (/^heading[1-6]$/i.test(id) ? Number(id.at(-1)) : /^title$/i.test(id) ? 1 : 0)
   }
-  const lists = new Map<string, Map<string, string>>()
+  const QUOTE = /^(?:quote|intense quote|block text)$/
+  const isQuote = (id: string | undefined) => fromStyles(id, (style) => (QUOTE.test(style.name) ? true : undefined)) === true
+  // Paragraphs and runs that are code, by the names Word, LibreOffice and Pandoc give their styles.
+  const CODE_PARAGRAPH = /^(?:source code|code|code block|html preformatted|plain text|preformatted text|macro text)$/
+  const CODE_RUN = /^(?:verbatim char|html code|html keyboard|html sample|html typewriter|source code char|source text|code char|inline code|code)$/
+  const isCodeParagraph = (id: string | undefined) => fromStyles(id, (style) => (CODE_PARAGRAPH.test(style.name) ? true : undefined)) === true
+  const isCodeRun = (id: string | undefined) => fromStyles(id, (style) => (CODE_RUN.test(style.name) ? true : undefined)) === true
+  // A run set in a fixed-width typeface is code, unless the whole document is set in one.
+  const MONOSPACE = /^(?:courier|courier new|consolas|menlo|monaco|lucida console|lucida sans typewriter|andale mono|source code pro|fira code|fira mono|cascadia code|cascadia mono|jetbrains mono|roboto mono|dejavu sans mono|liberation mono|sf mono|ibm plex mono|ubuntu mono|noto sans mono)$/i
+  const fontOf = (props: Node | undefined) => {
+    const fonts = props && child(props, 'rFonts')
+    return fonts ? (attrs(fonts)['@ascii'] ?? attrs(fonts)['@hAnsi']) : undefined
+  }
+  const bodyFont = fontOf(styles.get('Normal')?.rPr) ?? fontOf(defaultRun)
+  const monospaceBody = bodyFont !== undefined && MONOSPACE.test(bodyFont)
+  /** A setting of a run, said on the run or by its character style or one under it. */
+  const runSetting = (props: Node, tag: string): Node | undefined => child(props, tag) ?? fromStyles(value(child(props, 'rStyle')), (style) => child(style.rPr ?? {}, tag))
+
+  // Which lists are numbered and which are bulleted, level by level, and where each level's
+  // count starts. A list (num) is an instance of a pattern (abstractNum); instances of one
+  // pattern share a count, as in Word, unless an instance says it starts again.
+  const numbering = root('word/numbering.xml', 'numbering')
+  const patterns = new Map<string, { formats: Map<number, string>; starts: Map<number, number> }>()
+  const count = (text: string | undefined) => (text !== undefined && /^\d{1,6}$/.test(text) ? Number(text) : undefined)
+  for (const abstract of all(numbering ?? {}, 'abstractNum')) {
+    const formats = new Map<number, string>()
+    const starts = new Map<number, number>()
+    for (const level of all(abstract, 'lvl')) {
+      const at = count(attrs(level)['@ilvl']) ?? 0
+      formats.set(at, value(child(level, 'numFmt')) ?? 'decimal')
+      const start = count(value(child(level, 'start')))
+      if (start !== undefined) starts.set(at, start)
+    }
+    patterns.set(attrs(abstract)['@abstractNumId'] ?? '', { formats, starts })
+  }
+  const lists = new Map<string, { pattern: string; restarts: Map<number, number> }>()
   for (const num of all(numbering ?? {}, 'num')) {
-    const levels = formats.get(value(child(num, 'abstractNumId')) ?? '')
-    if (levels) lists.set(attrs(num)['@numId'] ?? '', levels)
+    const pattern = value(child(num, 'abstractNumId')) ?? ''
+    if (!patterns.has(pattern)) continue
+    const restarts = new Map<number, number>()
+    for (const override of all(num, 'lvlOverride')) {
+      const start = count(value(child(override, 'startOverride')))
+      if (start !== undefined) restarts.set(count(attrs(override)['@ilvl']) ?? 0, start)
+    }
+    lists.set(attrs(num)['@numId'] ?? '', { pattern, restarts })
+  }
+  /** Each pattern's count so far, level by level; and the lists that have started again already. */
+  const counts = new Map<string, number[]>()
+  const restarted = new Set<string>()
+  /** The list and level a paragraph is in, said by the paragraph or by its style. */
+  const listOf = (props: Node, style: string | undefined): { id: string; level: number } | undefined => {
+    const own = child(props, 'numPr')
+    const inherited = fromStyles(style, (s) => child(s.pPr ?? {}, 'numPr'))
+    const id = value(child(own ?? {}, 'numId')) ?? value(child(inherited ?? {}, 'numId'))
+    if (!id || id === '0' || !lists.has(id)) return undefined
+    const level = count(value(child(own ?? {}, 'ilvl')) ?? value(child(inherited ?? {}, 'ilvl'))) ?? 0
+    return { id, level: Math.min(8, level) }
+  }
+  /** The kind of list an item is in, and its number: counted here, item by item, in order. */
+  const itemOf = (id: string, level: number): { kind: 'ul' | 'ol'; number: number } => {
+    const list = lists.get(id)!
+    const pattern = patterns.get(list.pattern)!
+    let counted = counts.get(list.pattern) ?? []
+    if (list.restarts.size > 0 && !restarted.has(id)) {
+      restarted.add(id)
+      counted = []
+      for (const [at, start] of list.restarts) counted[at] = start - 1
+    }
+    const number = (counted[level] ?? (pattern.starts.get(level) ?? 1) - 1) + 1
+    counted = counted.slice(0, level)
+    counted[level] = number
+    counts.set(list.pattern, counted)
+    return { kind: (pattern.formats.get(level) ?? 'bullet') === 'bullet' ? 'ul' : 'ol', number }
   }
 
   const budget = { left: MAX_PICTURE_BYTES }
   function picture(drawing: Node): string {
-    // The description is on the drawing; the picture itself is named some way inside it.
+    // The description is on the drawing; the picture itself is named some way inside it. What
+    // is inside a text box is the box's own, and is read as text.
     let alt = ''
     let embed: string | undefined
     const pending: Array<[Node, number]> = [[drawing, 0]]
@@ -262,6 +334,7 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
       const [node, depth] = pending.pop()!
       if (depth > MAX_DEPTH) break
       const tag = tagOf(node)
+      if (tag === 'txbxContent') continue
       if (tag === 'docPr') alt = attrs(node)['@descr'] ?? attrs(node)['@title'] ?? alt
       if (tag === 'blip') embed = attrs(node)['@embed'] ?? embed
       for (const kid of kids(node)) pending.push([kid, depth + 1])
@@ -274,13 +347,76 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
     return `<img src="${address}" alt="${escapeHtml(alt)}">`
   }
 
+  /** The text boxes inside a drawing, outermost only: a box inside a box is read with its box. */
+  function textBoxes(drawing: Node): Node[] {
+    const found: Node[] = []
+    const pending: Array<[Node, number]> = [[drawing, 0]]
+    while (pending.length > 0) {
+      const [node, depth] = pending.pop()!
+      if (depth > MAX_DEPTH) break
+      if (tagOf(node) === 'txbxContent') found.unshift(node)
+      else for (const kid of kids(node)) pending.push([kid, depth + 1])
+    }
+    return found
+  }
+  /**
+   * Whether a drawing is hidden: Word marks a shape hidden on its properties (`docPr`, `cNvPr`),
+   * an older shape by its style. A hidden shape, picture or text box, is not part of what the
+   * document shows, and nothing in it is carried. A box inside the drawing is asked of its own.
+   */
+  function hiddenShape(drawing: Node): boolean {
+    const pending: Array<[Node, number]> = [[drawing, 0]]
+    while (pending.length > 0) {
+      const [node, depth] = pending.pop()!
+      if (depth > MAX_DEPTH) return true
+      const tag = tagOf(node)
+      if (tag === 'txbxContent') continue
+      const a = attrs(node)
+      if ((tag === 'docPr' || tag === 'cNvPr') && /^(?:1|true|on)$/i.test(a['@hidden'] ?? '')) return true
+      if (/(?:^|;)\s*(?:visibility\s*:\s*hidden|display\s*:\s*none)\s*(?:;|$)/i.test(a['@style'] ?? '')) return true
+      for (const kid of kids(node)) pending.push([kid, depth + 1])
+    }
+    return false
+  }
+  /** Text boxes met in the paragraph being read, written after it: a box holds paragraphs of its own. */
+  const boxes: Node[] = []
+
+  // Footnotes and endnotes, by their ids. Separators and notices are Word's, not the author's.
+  const notesIn = (path: string, outer: string, tag: string) => {
+    const found = new Map<string, Node>()
+    for (const note of all(root(path, outer) ?? {}, tag)) {
+      const a = attrs(note)
+      if (a['@id'] !== undefined && (a['@type'] === undefined || a['@type'] === 'normal')) found.set(a['@id'], note)
+    }
+    return found
+  }
+  const footnotes = notesIn('word/footnotes.xml', 'footnotes', 'footnote')
+  const endnotes = notesIn('word/endnotes.xml', 'endnotes', 'endnote')
+  /** The notes referred to, in the order they are met: footnotes and endnotes counted as one. */
+  const notes: Node[] = []
+  const numbered = new Map<Node, number>()
+  const MAX_NOTES = 10_000
+
   // Fields. A field is an instruction and, after it, the result Word last worked out. Some
   // fields show nothing at all: SET and ASK keep a value for later, and others are notes to
   // Word itself. Their "result" is in the file all the same, and is no part of what the
-  // document says. The fields that are open, innermost last.
-  const SILENT = /^\s*(?:SET|ASK|PRIVATE|ADDIN|RD|TC|XE|TA|NEXT|NEXTIF|SKIPIF|DATA)\b/i
-  const fields: Array<{ instruction: string; result: boolean }> = []
+  // document says. A table of contents is a result too: the headings again, with the page
+  // numbers they had when Word last counted. The fields that are open, innermost last.
+  const SILENT = /^\s*(?:SET|ASK|PRIVATE|ADDIN|RD|TC|XE|TA|TOC|NEXT|NEXTIF|SKIPIF|DATA)\b/i
+  const fields: Array<{ instruction: string; result: boolean; href: string | null }> = []
   const insideSilentField = () => fields.some((field) => !field.result || SILENT.test(field.instruction))
+  /** Where a HYPERLINK field goes, if it goes to a web or mail address or to a place in the document. */
+  const fieldLink = (instruction: string): string | null => {
+    const field = /^\s*HYPERLINK\b(.*)$/is.exec(instruction)
+    if (!field) return null
+    const rest = field[1]!
+    const address = /^\s*(?:"([^"]*)"|([^\s"\\]\S*))/.exec(rest)
+    const place = /\\l\s+"([^"]*)"/i.exec(rest)
+    const target = (address?.[1] ?? address?.[2] ?? '').trim() + (place ? `#${place[1]}` : '')
+    return /^(?:https?:|mailto:|#)/i.test(target) ? target : null
+  }
+  const MAX_INSTRUCTION = 2048
+  const isTableOfContents = (sdt: Node) => /^table of contents$/i.test(value(child(child(child(sdt, 'sdtPr') ?? {}, 'docPartObj') ?? {}, 'docPartGallery')) ?? '')
 
   /**
    * The text of a paragraph, as pieces that each know what is around them.
@@ -296,10 +432,13 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
           const kind = tagOf(part)
           if (kind === 'fldChar') {
             const type = attrs(part)['@fldCharType']
-            if (type === 'begin' && fields.length < MAX_DEPTH) fields.push({ instruction: '', result: false })
-            else if (type === 'separate' && fields.length > 0) fields.at(-1)!.result = true
-            else if (type === 'end') fields.pop()
-          } else if (kind === 'instrText' && fields.length > 0 && !fields.at(-1)!.result && fields.at(-1)!.instruction.length < 64) {
+            if (type === 'begin' && fields.length < MAX_DEPTH) fields.push({ instruction: '', result: false, href: null })
+            else if (type === 'separate' && fields.length > 0) {
+              const field = fields.at(-1)!
+              field.result = true
+              field.href = fieldLink(field.instruction)
+            } else if (type === 'end') fields.pop()
+          } else if (kind === 'instrText' && fields.length > 0 && !fields.at(-1)!.result && fields.at(-1)!.instruction.length < MAX_INSTRUCTION) {
             fields.at(-1)!.instruction += kids(part).map((t) => String(t['#text'] ?? '')).join('')
           }
         }
@@ -309,21 +448,43 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
         // itself, or by the run's style, or by the paragraph's, or for the whole document.
         if (vanishOf(props) ?? hiddenBy(value(child(props, 'rStyle'))) ?? hidden) continue
         const own = [...marks]
-        if (on(child(props, 'b'))) own.push('strong')
-        if (on(child(props, 'i'))) own.push('em')
-        if (on(child(props, 'strike')) || on(child(props, 'dstrike'))) own.push('del')
-        const raised = value(child(props, 'vertAlign'))
+        const linked = fields.findLast((field) => field.href !== null)?.href
+        if (linked && !own.some((mark) => mark.startsWith('a:'))) own.push(`a:${linked}`)
+        if (on(runSetting(props, 'b'))) own.push('strong')
+        if (on(runSetting(props, 'i'))) own.push('em')
+        if (on(runSetting(props, 'strike')) || on(runSetting(props, 'dstrike'))) own.push('del')
+        const raised = value(runSetting(props, 'vertAlign'))
         if (raised === 'superscript') own.push('sup')
         if (raised === 'subscript') own.push('sub')
+        const font = fontOf(props)
+        if (isCodeRun(value(child(props, 'rStyle'))) || (!monospaceBody && font !== undefined && MONOSPACE.test(font))) own.push('code')
+        const drawn = (part: Node) => {
+          if (hiddenShape(part)) return
+          out.push(picture(part))
+          boxes.push(...textBoxes(part))
+        }
         for (const part of kids(node)) {
           const kind = tagOf(part)
           if (kind === 't') out.push({ text: kids(part).map((t) => String(t['#text'] ?? '')).join(''), marks: own })
           else if (kind === 'tab') out.push({ text: '\t', marks: own })
           else if (kind === 'br' || kind === 'cr') out.push('<br>')
           else if (kind === 'noBreakHyphen') out.push({ text: '-', marks: own })
-          else if (kind === 'drawing' || kind === 'pict') out.push(picture(part))
-          // Deleted text (delText), field instructions (instrText) and references to comments
-          // are not part of what the document says.
+          else if (kind === 'drawing' || kind === 'pict') drawn(part)
+          else if (kind === 'AlternateContent') {
+            // The same thing said two ways, for newer and older readers: the first is read.
+            const chosen = child(part, 'Choice') ?? child(part, 'Fallback')
+            for (const inner of kids(chosen ?? {})) if (['drawing', 'pict'].includes(tagOf(inner))) drawn(inner)
+          } else if ((kind === 'footnoteReference' || kind === 'endnoteReference') && notes.length < MAX_NOTES) {
+            const note = (kind === 'footnoteReference' ? footnotes : endnotes).get(attrs(part)['@id'] ?? '')
+            if (note) {
+              // A note referred to again keeps its number: it is written once, however often it is named.
+              const n = numbered.get(note) ?? notes.push(note)
+              numbered.set(note, n)
+              out.push(`<sup><a href="#fn-${n}" id="fnref-${n}" data-footnote-ref>${n}</a></sup>`)
+            }
+          }
+          // Deleted text (delText), field instructions (instrText), a note's own number
+          // (footnoteRef) and references to comments are not part of what the document says.
         }
       } else if (tag === 'hyperlink') {
         const a = attrs(node)
@@ -332,18 +493,22 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
         pieces(kids(node), href ? [...marks, `a:${href}`] : marks, depth + 1, out, hidden)
       } else if (tag === 'fldSimple') {
         // A field written in one piece. One that shows nothing has nothing to carry.
-        if (!SILENT.test(attrs(node)['@instr'] ?? '')) pieces(kids(node), marks, depth + 1, out, hidden)
-      } else if (tag === 'ins' || tag === 'smartTag' || tag === 'sdt' || tag === 'sdtContent') {
-        // Text that was added with changes tracked is part of the document; so is what is
-        // inside a content control.
+        const instruction = attrs(node)['@instr'] ?? ''
+        const href = fieldLink(instruction)
+        if (!SILENT.test(instruction)) pieces(kids(node), href ? [...marks, `a:${href}`] : marks, depth + 1, out, hidden)
+      } else if (tag === 'sdt') {
+        if (!isTableOfContents(node)) pieces(kids(child(node, 'sdtContent') ?? {}), marks, depth + 1, out, hidden)
+      } else if (['ins', 'moveTo', 'smartTag', 'customXml', 'dir', 'bdo'].includes(tag)) {
+        // Text added or moved here with changes tracked is part of the document; so is text
+        // wrapped in a tag, a direction or custom XML.
         pieces(kids(node), marks, depth + 1, out, hidden)
       }
-      // <w:del> and everything else is passed over.
+      // <w:del>, <w:moveFrom> and everything else is passed over.
     }
   }
 
   /** Pieces → HTML, with neighbours that share a mark sharing its tag. */
-  function inline(nodes: Node[], hidden: boolean): string {
+  function inline(nodes: Node[], hidden: boolean, skip: (mark: string) => boolean = () => false): string {
     const found: Array<Piece | string> = []
     pieces(nodes, [], 0, found, hidden)
     let html = ''
@@ -352,7 +517,7 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
       while (open.length > keep) html += `</${open.pop()!.split(':')[0]}>`
     }
     for (const piece of found) {
-      const marks = typeof piece === 'string' ? [] : piece.marks
+      const marks = typeof piece === 'string' ? [] : piece.marks.filter((mark) => !skip(mark))
       let same = 0
       while (same < open.length && same < marks.length && open[same] === marks[same]) same++
       close(same)
@@ -364,6 +529,13 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
     }
     close(0)
     return html
+  }
+
+  /** A paragraph's words as they are, for code: no marks, a line break as a line break. */
+  function plain(nodes: Node[], hidden: boolean): string {
+    const found: Array<Piece | string> = []
+    pieces(nodes, [], 0, found, hidden)
+    return found.map((piece) => (typeof piece !== 'string' ? piece.text : piece === '<br>' ? '\n' : '')).join('')
   }
 
   function table(node: Node, depth: number): string {
@@ -394,60 +566,99 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
     const closeTo = (level: number) => {
       while (open.length > level) html += `</li></${open.pop()}>`
     }
-    const paragraphs = nodes.filter((node) => ['p', 'tbl', 'sdt'].includes(tagOf(node)))
+    // Lines of code waiting to be written as one block.
+    let code: string[] = []
+    const endCode = () => {
+      if (code.length > 0) html += `<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`
+      code = []
+    }
+    /** The text boxes the paragraph just read held, written after it. */
+    const boxed = () => {
+      for (const box of boxes.splice(0)) html += blocks(kids(box), depth + 1)
+    }
+    const paragraphs = nodes.filter((node) => ['p', 'tbl', 'sdt', 'customXml'].includes(tagOf(node)))
     for (const node of paragraphs) {
       const tag = tagOf(node)
-      if (tag === 'sdt') {
+      if (tag === 'sdt' || tag === 'customXml') {
         closeTo(0)
-        html += blocks(kids(child(node, 'sdtContent') ?? {}), depth + 1, tight)
+        endCode()
+        if (tag === 'customXml') html += blocks(kids(node), depth + 1, tight)
+        else if (!isTableOfContents(node)) html += blocks(kids(child(node, 'sdtContent') ?? {}), depth + 1, tight)
         continue
       }
       if (tag === 'tbl') {
         closeTo(0)
+        endCode()
         html += table(node, depth)
         continue
       }
       const props = child(node, 'pPr') ?? {}
       const style = value(child(props, 'pStyle'))
-      const numbered = child(props, 'numPr')
-      const content = inline(kids(node), hiddenBy(style) ?? hiddenByDefault)
-      const listId = numbered ? value(child(numbered, 'numId')) : undefined
-      if (listId && listId !== '0' && !headingOf(style)) {
-        const level = Math.min(8, Number(value(child(numbered!, 'ilvl')) ?? 0) || 0)
-        const kind = (lists.get(listId)?.get(String(level)) ?? 'bullet') === 'bullet' ? 'ul' : 'ol'
+      const hidden = hiddenBy(style) ?? hiddenByDefault
+      if (isCodeParagraph(style)) {
+        closeTo(0)
+        code.push(plain(kids(node), hidden))
+        if (boxes.length > 0) {
+          endCode()
+          boxed()
+        }
+        continue
+      }
+      endCode()
+      const heading = headingOf(style, props)
+      // A heading's own style does not make its words bold: the heading says so already.
+      const content = inline(kids(node), hidden, heading ? (mark) => mark === 'strong' : undefined)
+      const list = heading ? undefined : listOf(props, style)
+      if (list) {
+        const { level } = list
+        const { kind, number } = itemOf(list.id, level)
         if (open.length > level + 1) closeTo(level + 1)
         if (open.length === level + 1 && open[level] !== kind) closeTo(level)
         if (open.length === level + 1) html += '</li>'
         while (open.length < level + 1) {
-          html += `<${kind}>`
-          open.push(kind)
+          const innermost = open.length === level
+          html += kind === 'ol' && innermost && number !== 1 ? `<ol start="${number}">` : `<${innermost ? kind : 'ul'}>`
+          open.push(innermost ? kind : 'ul')
           if (open.length < level + 1) html += '<li>'
         }
         html += `<li>${content}`
+        boxed()
         continue
       }
       closeTo(0)
       // An empty paragraph is spacing, not content.
-      if (content.trim() === '') continue
-      const heading = headingOf(style)
-      if (heading) html += `<h${heading}>${content}</h${heading}>`
-      else if (style && quotes.has(style)) html += `<blockquote><p>${content}</p></blockquote>`
-      else html += tight && paragraphs.length === 1 ? content : `<p>${content}</p>`
+      if (content.trim() !== '') {
+        if (heading) html += `<h${heading}>${content}</h${heading}>`
+        else if (isQuote(style)) html += `<blockquote><p>${content}</p></blockquote>`
+        else html += tight && paragraphs.length === 1 ? content : `<p>${content}</p>`
+      }
+      boxed()
     }
     closeTo(0)
+    endCode()
     return html
   }
 
-  const written = blocks(kids(body), 0)
+  let written = blocks(kids(body), 0)
   if (written.replace(/<[^>]*>/g, '').trim() === '' && !written.includes('<img')) {
     throw new Refusal('This document has no text in it to convert')
+  }
+  // The notes, after everything else, as a list each entry of which links back to where it was
+  // referred to. A note may refer to another; that one is added to the end of the list.
+  if (notes.length > 0) {
+    const items: string[] = []
+    for (let n = 1; n <= notes.length; n++) {
+      const back = ` <a href="#fnref-${n}" data-footnote-backref>↩</a>`
+      const inside = blocks(kids(notes[n - 1]!), 1)
+      items.push(`<li id="fn-${n}">${inside.endsWith('</p>') ? `${inside.slice(0, -4)}${back}</p>` : `${inside}<p>${back}</p>`}</li>`)
+    }
+    written += `<section data-footnotes class="footnotes"><h2 id="footnote-label" class="sr-only">Notes</h2><ol>${items.join('')}</ol></section>`
   }
 
   // What the document calls itself, and the language it says it is written in.
   const core = root('docprops/core.xml', 'coreProperties')
   const title = core ? kids(child(core, 'title') ?? {}).map((t) => String(t['#text'] ?? '')).join('').trim() : ''
-  const defaults = child(child(child(stylesRoot ?? {}, 'docDefaults') ?? {}, 'rPrDefault') ?? {}, 'rPr')
-  const language = value(child(defaults ?? {}, 'lang'))
+  const language = value(child(defaultRun ?? {}, 'lang'))
   return {
     body: written,
     title: title || null,
