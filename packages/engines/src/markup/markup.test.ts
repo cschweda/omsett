@@ -173,3 +173,53 @@ describe('values that look like tags', () => {
     expect(quietValues(plain)).toBe(plain)
   })
 })
+
+describe('Pictures in Markdown', () => {
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYLjqAwAB+wEiuTiEZwAAAABJRU5ErkJggg=='
+  const PAGE = `<h1>Report</h1><p><img src="data:image/png;base64,${PNG}" alt="A chart"></p><p><img src="data:image/png;base64,${PNG}" alt="The chart again"></p>` +
+    '<p><img src="data:image/jpeg;base64,iVBORw0KGgo=" alt="Not what it says"></p><p><img src="https://elsewhere.example/far.png" alt="Far away"></p>'
+  async function outputs(options: Record<string, unknown>) {
+    return createMarkupEngine().convert({
+      blob: new Blob([PAGE]), name: 'report.html', from: formatById(registry, 'html')!, to: formatById(registry, 'md')!,
+      options, signal: new AbortController().signal, onProgress: () => {},
+    })
+  }
+
+  it('puts the pictures in a folder beside the Markdown, in one ZIP, and links to them', async () => {
+    const [output, more] = await outputs({ pictures: 'apart' })
+    expect(more).toBeUndefined()
+    expect(output!.name).toBe('report.zip')
+    expect(output!.format).toBe('zip')
+    expect(output!.note).toMatch(/images/)
+    const { readZip } = await import('../archive/zip')
+    const entries = await readZip(new Uint8Array(await output!.blob.arrayBuffer()))
+    expect(entries.map((entry) => entry.name).sort()).toEqual(['images/picture-1.png', 'report.md'])
+    const md = new TextDecoder().decode(entries.find((entry) => entry.name === 'report.md')!.data)
+    // The same picture twice is one file; a picture whose bytes are not what it says is not carried.
+    expect(md).toContain('![A chart](images/picture-1.png)')
+    expect(md).toContain('![The chart again](images/picture-1.png)')
+    expect(md).toContain('![Far away](https://elsewhere.example/far.png)')
+    expect(md.includes('data:')).toBe(false)
+    expect(md).toContain('Not what it says')
+    expect(Buffer.from(entries.find((entry) => entry.name === 'images/picture-1.png')!.data).toString('base64')).toBe(PNG)
+  })
+
+  it('writes plain Markdown when there are no pictures to put apart', async () => {
+    const [output] = await createMarkupEngine().convert({
+      blob: new Blob(['<p>Words only. <img src="https://elsewhere.example/far.png" alt="Far"></p>']), name: 'words.html',
+      from: formatById(registry, 'html')!, to: formatById(registry, 'md')!, options: { pictures: 'apart' }, signal: new AbortController().signal, onProgress: () => {},
+    })
+    expect(output!.name).toBe('words.md')
+    expect(output!.format).toBe('md')
+  })
+
+  it('keeps the pictures inside the Markdown, or writes only their descriptions, when asked', async () => {
+    const [inside] = await outputs({ pictures: 'inside' })
+    expect(await inside!.blob.text()).toContain(`![A chart](data:image/png;base64,${PNG})`)
+    const [described] = await outputs({ pictures: 'descriptions' })
+    const md = await described!.blob.text()
+    expect(described!.name).toBe('report.md')
+    expect(md).toContain('\\[Picture: A chart]')
+    expect(md.includes('data:')).toBe(false)
+  })
+})

@@ -10,8 +10,17 @@ A line beginning "Released" gives the date.
 ## Unreleased
 
 Word documents become much better Markdown. Footnotes come across as Markdown footnotes, and
-text in text boxes is no longer lost. Lists, headings, code, links, x² and table cells now come
-out as they were written.
+text in text boxes is no longer lost. Pictures now come in a folder beside the Markdown, in one
+ZIP, instead of as long runs of letters inside it.
+
+### Added
+
+- **Pictures beside the Markdown.** Converting anything with pictures to Markdown (a Word
+  document, a web page, a book, a presentation) gives a ZIP: the Markdown, and its pictures in
+  a folder named `images`, linked from it as `images/picture-1.png` and so on. The same picture
+  used twice is one file. A picture whose bytes are not the kind it claims is left out and its
+  description written instead. "Pictures" offers two other ways: inside the Markdown, as before,
+  or the descriptions only. With no pictures, Markdown is still one plain file.
 
 ### Fixed
 

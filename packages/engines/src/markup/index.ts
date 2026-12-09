@@ -2,7 +2,8 @@ import { markupInfo } from '../info'
 import type { ConvertInput, ConvertOutput, Engine } from '../types'
 import { outputName, Refusal, safeBaseName, throwIfAborted } from '../util'
 import { readDoc } from './doc-read'
-import { readDocx, type ReadDocument } from './docx-read'
+import { writeZip } from '../archive/zip'
+import { isA, readDocx, type ReadDocument } from './docx-read'
 import { readOdp } from './odp-read'
 import { readOdt } from './odt-read'
 import { readPpt } from './ppt-read'
@@ -205,7 +206,57 @@ async function markdownToHtml(text: string, name: string, language: string): Pro
   ].join('\n')
 }
 
-async function htmlToMarkdown(text: string): Promise<string> {
+/** What to do with a picture carried inside a page, on the way to Markdown. */
+type Pictures = 'inside' | 'apart' | 'descriptions'
+const EXTENSION: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }
+
+/**
+ * Pictures carried inside a page as data: addresses. Left inside, a Markdown file holds them as
+ * long runs of letters that no editor shows and few accept. Put apart, each becomes a file in
+ * `images/`, named by its place among them, and the Markdown links to it; the same picture twice
+ * is one file. A picture whose bytes are not the kind it says is not carried: its description
+ * is written in its place. With descriptions only, every picture is its description.
+ */
+function picturesAs(mode: Pictures, files: Map<string, { name: string; data: Uint8Array }>) {
+  return (tree: Tree) => {
+    if (mode === 'inside') return
+    const pending = [tree]
+    while (pending.length > 0) {
+      const node = pending.pop()!
+      if (!node.children) continue
+      node.children = node.children.map((kid) => {
+        const element = kid as Element
+        if (element.type !== 'element' || element.tagName !== 'img') return kid
+        const src = String(element.properties?.src ?? '')
+        const alt = String(element.properties?.alt ?? '').trim()
+        const described: Tree = { type: 'text', value: alt ? `[Picture: ${alt}]` : '' }
+        if (mode === 'descriptions') return described
+        const data = /^data:(image\/(?:png|jpeg|gif|webp));base64,([a-z0-9+/=]+)$/i.exec(src)
+        if (!data) return kid
+        const known = files.get(src)
+        if (known) {
+          element.properties!.src = known.name
+          return kid
+        }
+        const type = data[1]!.toLowerCase()
+        let bytes: Uint8Array
+        try {
+          bytes = Uint8Array.from(atob(data[2]!), (letter) => letter.charCodeAt(0))
+        } catch {
+          return described
+        }
+        if (!isA(type, bytes)) return described
+        const name = `images/picture-${files.size + 1}.${EXTENSION[type]}`
+        files.set(src, { name, data: bytes })
+        element.properties!.src = name
+        return kid
+      })
+      pushAll(pending, node.children)
+    }
+  }
+}
+
+async function htmlToMarkdown(text: string, pictures: Pictures = 'inside', files = new Map<string, { name: string; data: Uint8Array }>()): Promise<string> {
   const [{ unified }, parse, sanitize, toMarkdown, gfm, stringify] = await Promise.all([
     import('unified'),
     import('rehype-parse'),
@@ -222,6 +273,7 @@ async function htmlToMarkdown(text: string): Promise<string> {
     .use(liftUnknown, sanitize.defaultSchema)
     .use(sanitize.default, { ...withPictures(sanitize.defaultSchema), clobberPrefix: 'user-content-' })
     .use(onlyPictures)
+    .use(picturesAs, pictures, files)
     .use(toMarkdown.default, { handlers: MARKDOWN_HANDLERS as never })
     .use(gfm.default)
     .use(tidyMarkdown)
@@ -642,7 +694,29 @@ export function createMarkupEngine(): Engine {
           const text = decode()
           refuseDeepMarkdown(text)
           written = await markdownToHtml(text, input.name, languageTag(input.options.language))
-        } else if (pair === 'html>md') written = await htmlToMarkdown(decode())
+        } else if (pair === 'html>md') {
+          const mode = input.options.pictures === 'apart' || input.options.pictures === 'descriptions' ? input.options.pictures : 'inside'
+          const files = new Map<string, { name: string; data: Uint8Array }>()
+          const markdown = await htmlToMarkdown(decode(), mode, files)
+          if (files.size > 0) {
+            // The Markdown and its pictures, together, so that its links find them.
+            const base = safeBaseName(input.name)
+            const entries = [{ name: `${base}.md`, data: new TextEncoder().encode(markdown) }, ...files.values()]
+            const zip = await writeZip(entries.map((entry) => ({ ...entry, directory: false, modified: null, executable: false })))
+            throwIfAborted(input.signal)
+            input.onProgress(1)
+            const count = files.size === 1 ? 'Its picture is' : `Its ${files.size} pictures are`
+            return [
+              {
+                name: `${base}.zip`,
+                format: 'zip',
+                blob: new Blob([zip as BlobPart], { type: 'application/zip' }),
+                note: `The Markdown is in a ZIP. ${count} in the folder "images" beside it, and the Markdown links to them there.`,
+              },
+            ]
+          }
+          written = markdown
+        }
         else if (pair === 'docx>html') written = await officeToHtml(await readDocx(bytes), input.name)
         else if (pair === 'doc>html') written = await officeToHtml(readDoc(bytes), input.name)
         else if (pair === 'pptx>html') written = await officeToHtml(await readPptx(bytes, { notes: input.options.speakerNotes === true }), input.name)

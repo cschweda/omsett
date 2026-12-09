@@ -166,7 +166,7 @@ const SIGNATURES: Record<string, number[][]> = {
   'image/gif': [[0x47, 0x49, 0x46, 0x38]],
   'image/webp': [[0x52, 0x49, 0x46, 0x46]],
 }
-const isA = (type: string, data: Uint8Array) => (SIGNATURES[type] ?? []).some((start) => start.every((byte, i) => data[i] === byte))
+export const isA = (type: string, data: Uint8Array) => (SIGNATURES[type] ?? []).some((start) => start.every((byte, i) => data[i] === byte))
 
 /**
  * A picture held inside the file, as an address that carries it; null if it is not one Omsett
