@@ -359,6 +359,25 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
     }
     return found
   }
+  /**
+   * Whether a drawing is hidden: Word marks a shape hidden on its properties (`docPr`, `cNvPr`),
+   * an older shape by its style. A hidden shape, picture or text box, is not part of what the
+   * document shows, and nothing in it is carried. A box inside the drawing is asked of its own.
+   */
+  function hiddenShape(drawing: Node): boolean {
+    const pending: Array<[Node, number]> = [[drawing, 0]]
+    while (pending.length > 0) {
+      const [node, depth] = pending.pop()!
+      if (depth > MAX_DEPTH) return true
+      const tag = tagOf(node)
+      if (tag === 'txbxContent') continue
+      const a = attrs(node)
+      if ((tag === 'docPr' || tag === 'cNvPr') && /^(?:1|true|on)$/i.test(a['@hidden'] ?? '')) return true
+      if (/(?:^|;)\s*(?:visibility\s*:\s*hidden|display\s*:\s*none)\s*(?:;|$)/i.test(a['@style'] ?? '')) return true
+      for (const kid of kids(node)) pending.push([kid, depth + 1])
+    }
+    return false
+  }
   /** Text boxes met in the paragraph being read, written after it: a box holds paragraphs of its own. */
   const boxes: Node[] = []
 
@@ -440,6 +459,7 @@ export async function readDocx(bytes: Uint8Array): Promise<ReadDocument> {
         const font = fontOf(props)
         if (isCodeRun(value(child(props, 'rStyle'))) || (!monospaceBody && font !== undefined && MONOSPACE.test(font))) own.push('code')
         const drawn = (part: Node) => {
+          if (hiddenShape(part)) return
           out.push(picture(part))
           boxes.push(...textBoxes(part))
         }

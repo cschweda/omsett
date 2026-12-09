@@ -3709,8 +3709,10 @@ trap(
         '<w:p><w:moveFrom w:id="1"><w:r><w:t>SECRET-WHERE-IT-WAS </w:t></w:r></w:moveFrom><w:moveTo w:id="2"><w:r><w:t>Moved here.</w:t></w:r></w:moveTo></w:p>'
         '<w:p><w:r><w:rPr><w:vanish/></w:rPr><w:drawing><w:txbxContent><w:p><w:r><w:t>SECRET-IN-A-HIDDEN-BOX</w:t></w:r></w:p></w:txbxContent></w:drawing></w:r>'
         '<w:del w:id="3"><w:r><w:footnoteReference w:id="1"/></w:r></w:del><w:r><w:t>Shown.</w:t></w:r></w:p>'
+        '<w:p><w:r><w:drawing><wp:anchor xmlns:wp="w"><wp:docPr id="1" name="Box" hidden="1"/><w:txbxContent><w:p><w:r><w:t>SECRET-IN-A-HIDDEN-SHAPE</w:t></w:r></w:p></w:txbxContent></wp:anchor></w:drawing></w:r>'
+        '<w:r><w:pict><v:shape xmlns:v="v" style="visibility:hidden"><w:txbxContent><w:p><w:r><w:t>SECRET-IN-AN-INVISIBLE-SHAPE</w:t></w:r></w:p></w:txbxContent></v:shape></w:pict></w:r></w:p>'
     )}, {"word/footnotes.xml": FOOTNOTE_OF('<w:r><w:t>SECRET-NOTE-OF-DELETED-TEXT</w:t></w:r>')}),
-    "Text moved with changes tracked, still in the file where it was; a text box in a run marked hidden; and a footnote whose only "
+    "Text moved with changes tracked, still in the file where it was; a text box in a run marked hidden, one in a shape marked hidden and one in a shape styled invisible; and a footnote whose only "
     "reference was deleted. None of them is what the document says, and none is carried across.",
     "docx", group="documents", node="succeeds", absent="SECRET-",
 )

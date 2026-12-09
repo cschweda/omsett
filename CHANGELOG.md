@@ -20,7 +20,8 @@ out as they were written.
   once. Before, the reference and the note were both dropped.
 - **No more lost words.** Text in text boxes is written after the paragraph that holds it, and
   text wrapped in custom XML or moved with changes tracked is kept. Before, all three vanished.
-  Where moved text used to be is still left out.
+  Where moved text used to be is still left out, and so is a shape the document hides (marked
+  hidden, or styled invisible), picture or text box, with everything in it.
 - **Superscript and subscript stay that way in Markdown**, written as `<sup>` and `<sub>`. Before,
   x² became x2 and mc² became mc2.
 - **Paragraphs in a table cell stay apart** in Markdown, with a line break between them. Before,

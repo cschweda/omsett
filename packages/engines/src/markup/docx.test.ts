@@ -185,6 +185,17 @@ describe('Word documents, read as Word writes them', () => {
     expect(md).toBe('Before the box.\n\nInside the box.\n\nAfter.\n')
   })
 
+  it('leaves out a shape the document hides, and everything in it', async () => {
+    const box = (words: string) => `<w:txbxContent><w:p>${R(words)}</w:p></w:txbxContent>`
+    const { md } = await read(
+      `<w:p>${R('Shown.')}<w:r><w:drawing><wp:anchor xmlns:wp="w"><wp:docPr id="1" name="Box" hidden="1"/>${box('SECRET-HIDDEN-BOX')}</wp:anchor></w:drawing></w:r>` +
+        `<w:r><w:pict><v:shape xmlns:v="v" style="position:absolute;visibility:hidden">${box('SECRET-INVISIBLE-SHAPE')}</v:shape></w:pict></w:r>` +
+        `<w:r><w:pict><v:shape xmlns:v="v" style="display: none">${box('SECRET-UNDISPLAYED-SHAPE')}</v:shape></w:pict></w:r>` +
+        `<w:r><w:drawing><wp:anchor xmlns:wp="w"><wp:docPr id="2" name="Outer"/><w:txbxContent><w:p>${R('Outer box.')}<w:r><w:drawing><wp:docPr id="3" name="Inner" hidden="true"/>${box('SECRET-INNER-BOX')}</w:drawing></w:r></w:p></w:txbxContent></wp:anchor></w:drawing></w:r></w:p>`,
+    )
+    expect(md).toBe('Shown.\n\nOuter box.\n')
+  })
+
   it('keeps text wrapped in custom XML and text moved with changes tracked, and not where it moved from', async () => {
     const { md } = await read(
       `<w:customXml w:element="part">${P('In custom XML.')}</w:customXml>` +

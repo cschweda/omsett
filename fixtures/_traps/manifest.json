@@ -5592,7 +5592,7 @@
   {
     "file": "moved-boxed-and-noted.docx",
     "group": "documents",
-    "why": "Text moved with changes tracked, still in the file where it was; a text box in a run marked hidden; and a footnote whose only reference was deleted. None of them is what the document says, and none is carried across.",
+    "why": "Text moved with changes tracked, still in the file where it was; a text box in a run marked hidden, one in a shape marked hidden and one in a shape styled invisible; and a footnote whose only reference was deleted. None of them is what the document says, and none is carried across.",
     "detect": "docx",
     "mismatch": false,
     "guard": "ok",

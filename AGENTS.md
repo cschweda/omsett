@@ -326,7 +326,8 @@ build by `apps/web/scripts/write-headers.ts`.
   entry is `mimetype`, stored (`writeZip(…, { stored })`).
 - **A Word document is read for everything its author wrote** (`docx-read.ts`): footnotes and
   endnotes (each written once, however often it is referred to), text boxes (written after their
-  paragraph, from the first of `mc:AlternateContent`'s two versions only), custom XML and text
+  paragraph, from the first of `mc:AlternateContent`'s two versions only, and never from a shape
+  `hiddenShape` finds hidden), custom XML and text
   moved with changes tracked (but never where it was moved from). A style's settings are found
   through `fromStyles`, which follows `basedOn` no further than 32 styles. A HYPERLINK field makes
   a link only to a web, mail or in-document address. Word's worked-out table of contents is
