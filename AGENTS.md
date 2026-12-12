@@ -502,7 +502,9 @@ build by `apps/web/scripts/write-headers.ts`.
   capability. If one engine for a pair kept it, what leaks would depend on the browser.
 - **Settings in the address bar are for tests and work on localhost only** (`testHook`).
 - **Trap files** (`fixtures/_traps/`, listed in `manifest.json`) run in both test suites. A new
-  failure mode gets a trap; add it in `fixtures/_tools/make-traps.py`.
+  failure mode gets a trap; add it in `fixtures/_tools/make-traps.py`. A new group of
+  traps needs a name in `apps/web/app/utils/trap-groups.ts`, or the pages leave it out; a test
+  says so.
 - **Every fix ships with a trap that reproduces it**, in the same change, and so does an odd but
   legitimate file the app should handle. One that could hurt or fool the app goes in `_traps`.
   One that converts without harm but comes out wrong goes in the fidelity traps
