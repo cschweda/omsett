@@ -59,6 +59,7 @@ describe('router, real registry', () => {
     expect(ids).toEqual([
       'webp', 'jpeg', 'png', 'avif', 'gif', 'tiff', 'jxl', 'bmp', 'tga', 'qoi', 'pnm',
       'heic', 'apng', 'svg', 'svgz', 'psd', 'psb', 'ico', 'icns', 'cur', 'jp2', 'exr', 'hdr', 'dds', 'fits', 'dcm', 'dng', 'pcx', 'sgi', 'ras',
+      'dpx', 'cin', 'j2k', 'farbfeld', 'pfm', 'xpm', 'xbm', 'pict', 'miff', 'jng', 'dcx', 'viff', 'vicar', 'pgx', 'fl32',
       'json', 'yaml', 'csv', 'xlsx', 'xml', 'toml', 'jsonl', 'tsv', 'vcf', 'ics', 'xls', 'ods',
       'srt', 'vtt', 'ass', 'ssa', 'ttml', 'lrc', 'sbv', 'smi', 'microdvd',
       'md', 'html', 'docx', 'pdf', 'pptx', 'doc', 'ppt', 'odt', 'odp', 'rtf', 'txt',
@@ -70,7 +71,7 @@ describe('router, real registry', () => {
       'epub', 'azw3', 'mobi',
     ])
     const readOnly = new Set(everything.formats.filter((f) => f.readOnly).map((f) => f.id))
-    expect([...readOnly].sort()).toEqual(['aac', 'ac3', 'apng', 'azw3', 'creole', 'dcm', 'dng', 'doc', 'dokuwiki', 'exr', 'fits', 'hdr', 'heic', 'jira', 'mobi', 'muse', 'odp', 'ods', 'org', 'pcx', 'pod', 'ppt', 'pptx', 'psb', 'psd', 'ras', 'sgi', 'svg', 'svgz', 't2t', 'textile', 'tikiwiki', 'tta', 'twiki', 'vimwiki', 'wma', 'xls'])
+    expect([...readOnly].sort()).toEqual(['aac', 'ac3', 'apng', 'azw3', 'cin', 'creole', 'dcm', 'dcx', 'dng', 'doc', 'dokuwiki', 'exr', 'fits', 'fl32', 'hdr', 'heic', 'jira', 'jng', 'miff', 'mobi', 'muse', 'odp', 'ods', 'org', 'pcx', 'pgx', 'pict', 'pod', 'ppt', 'pptx', 'psb', 'psd', 'ras', 'sgi', 'svg', 'svgz', 't2t', 'textile', 'tikiwiki', 'tta', 'twiki', 'vicar', 'viff', 'vimwiki', 'wma', 'xbm', 'xls'])
     // Every pair of the same kind converts, directly or through a step in between; nothing is
     // written as HEIC. A picture never becomes data, nor data a picture.
     const kind = (id: string) => formatById(everything, id)!.category

@@ -39,6 +39,21 @@ async function pixels(png: Blob, width: number, height: number): Promise<Uint8Ar
   const tga = new Uint8Array(await (await convert(png, 'png', 'tga')).arrayBuffer())
   // An unpacked TGA is a header of 18 bytes and then the pixels, blue first.
   // Kind 2 is colour and kind 3 is grey, one byte to a pixel; neither is packed.
+  // Kind 1 is a list of colours and then, for each pixel, which of them it is.
+  if (tga[2] === 1) {
+    const [first, count, size] = [tga[3]! | (tga[4]! << 8), tga[5]! | (tga[6]! << 8), tga[7]! / 8]
+    const colours = 18 + tga[0]!
+    const fromTop = (tga[17]! & 0x20) !== 0
+    const out = new Uint8Array(width * height * 4)
+    expect(tga[16], 'one byte to a pixel').toBe(8)
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const at = colours + (tga[colours + count * size + (fromTop ? y : height - 1 - y) * width + x]! - first) * size
+        out.set([tga[at + 2]!, tga[at + 1]!, tga[at]!, size === 4 ? tga[at + 3]! : 255], (y * width + x) * 4)
+      }
+    }
+    return out
+  }
   expect([2, 3], 'the TGA is unpacked').toContain(tga[2])
   const depth = tga[16]! / 8
   const fromTop = (tga[17]! & 0x20) !== 0
@@ -53,8 +68,10 @@ async function pixels(png: Blob, width: number, height: number): Promise<Uint8Ar
 }
 
 describe('formats written without loss', () => {
-  for (const id of ['jp2', 'dds']) {
-    for (const clearSome of [false, true]) {
+  // Those that keep transparency are tried with it; the rest hold a picture that has none.
+  const SOLID_ONLY = new Set(['dpx', 'j2k', 'pfm'])
+  for (const id of ['jp2', 'dds', 'farbfeld', 'dpx', 'j2k', 'pfm']) {
+    for (const clearSome of SOLID_ONLY.has(id) ? [false] : [false, true]) {
       it(`${id} gives back every pixel${clearSome ? ', transparency included' : ''}`, async () => {
         const [width, height] = [67, 41]
         const rgba = noise(width, height, clearSome)

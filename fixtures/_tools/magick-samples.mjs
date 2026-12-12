@@ -12,9 +12,10 @@ const require = createRequire(join(here, '..', '..', 'packages', 'engines', 'pac
 const { initializeImageMagick, ImageMagick } = require('@imagemagick/magick-wasm')
 await initializeImageMagick(await readFile(require.resolve('@imagemagick/magick-wasm/magick.wasm')))
 
-async function save(source, coder, file, mend = (bytes) => bytes) {
+async function save(source, coder, file, mend = (bytes) => bytes, width = 0) {
   const made = ImageMagick.read(new Uint8Array(await readFile(source)), 'PNG', (image) => {
     image.strip()
+    if (width) image.resize(width, 0)
     return image.write(coder, (data) => data.slice())
   })
   await mkdir(dirname(join(outDir, file)), { recursive: true })
@@ -31,4 +32,18 @@ await save(small, 'CUR', 'cur/sample.cur', (bytes) => {
 await save(pattern, 'DDS', 'dds/sample.dds')
 await save(opaque, 'FITS', 'fits/sample.fits')
 await save(pattern, 'PSB', 'psb/sample.psb')
+// Formats of film, of X Window and of ImageMagick itself, which ffmpeg does not write.
+// The two that store sixteen or thirty-two bits a channel are made half-size.
+await save(opaque, 'XPM', 'xpm/sample.xpm')
+await save(opaque, 'CIN', 'cin/sample.cin')
+await save(pattern, 'FARBFELD', 'farbfeld/sample.ff', undefined, 160)
+await save(pattern, 'MIFF', 'miff/sample.miff')
+await save(opaque, 'VIFF', 'viff/sample.viff')
+await save(opaque, 'VICAR', 'vicar/sample.vicar')
+await save(opaque, 'DCX', 'dcx/sample.dcx')
+await save(opaque, 'JNG', 'jng/sample.jng')
+await save(opaque, 'PGX', 'pgx/sample.pgx')
+await save(opaque, 'FL32', 'fl32/sample.fl32', undefined, 160)
+await save(opaque, 'PICT', 'pict/sample.pict')
+await save(opaque, 'J2K', 'j2k/sample.j2k')
 process.exit(0)

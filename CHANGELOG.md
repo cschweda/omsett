@@ -78,6 +78,15 @@ pictures now come through to Markdown, the pictures in a folder beside it.
   description written instead. "Pictures" offers two other ways: inside the Markdown, as before,
   or the descriptions only. With no pictures, Markdown is still one plain file.
 
+- **Fifteen more kinds of picture.** Frames of film (DPX, Cineon), JPEG 2000 codestreams
+  (`.j2k`), Farbfeld, Portable FloatMap, the X Window System's pictures written as program text
+  (XPM, XBM), old Macintosh PICT, ImageMagick's own MIFF, JNG, multi-page fax DCX (its first
+  page), and four from research and space (VIFF, VICAR, PGX, FL32) are read, and become any
+  picture Omsett writes. DPX, JPEG 2000 codestreams, Farbfeld and Portable FloatMap are written
+  too, without loss, each held to every pixel by a test; XPM is written in at most 256 colours,
+  and the picker says so. Each is known by its contents, states its
+  size before it is decoded, and is refused where it stops short of the picture it promises.
+
 ### Fixed
 
 - **A table inside a table's cell** came out as its bare text, with `&#xA;` where its rows met.

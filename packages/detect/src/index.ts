@@ -40,7 +40,7 @@ export type Detection =
  * contents cannot say which they are. Never throws: anything unreadable is `unknown`.
  */
 /** Kinds of file that are, or may be, text from their first byte to their last. */
-const WRITTEN_AS_TEXT = new Set(['xml', 'svg', 'pdf', 'rtf', 'ps', 'eps', 'vcf', 'ics', 'vtt', 'pnm', 'hdr'])
+const WRITTEN_AS_TEXT = new Set(['xml', 'svg', 'pdf', 'rtf', 'ps', 'eps', 'vcf', 'ics', 'vtt', 'pnm', 'hdr', 'xbm', 'xpm', 'vicar'])
 
 /** Whether these bytes read as text and nothing else: UTF-8, with no control codes but tabs and line breaks. */
 function isPlainText(head: Uint8Array): boolean {

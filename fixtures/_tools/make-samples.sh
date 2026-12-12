@@ -59,6 +59,7 @@ dir pnm;   ff -i "$work/pattern.png" "$out/pnm/sample.pam"
 dir pfm;   ff -i "$work/opaque.png" -vf scale=160:100 "$out/pfm/sample.pfm"
 dir xbm;   ff -i "$work/opaque.png" -pix_fmt monow "$out/xbm/sample.xbm"
 dir wbmp;  ff -i "$work/opaque.png" -pix_fmt monob "$out/wbmp/sample.wbmp"
+dir dpx;   ff -i "$work/opaque.png" "$out/dpx/sample.dpx"
 
 # --- cases: files that exist to provoke one specific behaviour --------------------------------
 cases="$out/_cases"
