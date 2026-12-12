@@ -47,6 +47,27 @@ import { odt } from './odt'
 import { odp } from './odp'
 import { rtf } from './rtf'
 import { txt } from './txt'
+import { rst } from './rst'
+import { latex } from './latex'
+import { org } from './org'
+import { asciidoc } from './asciidoc'
+import { mediawiki } from './mediawiki'
+import { textile } from './textile'
+import { djot } from './djot'
+import { dokuwiki } from './dokuwiki'
+import { jira } from './jira'
+import { muse } from './muse'
+import { man } from './man'
+import { docbook } from './docbook'
+import { jats } from './jats'
+import { opml } from './opml'
+import { ipynb } from './ipynb'
+import { creole } from './creole'
+import { t2t } from './t2t'
+import { twiki } from './twiki'
+import { tikiwiki } from './tikiwiki'
+import { vimwiki } from './vimwiki'
+import { pod } from './pod'
 import { md } from './md'
 import { html } from './html'
 import { avif } from './avif'
@@ -102,6 +123,10 @@ export const formats: Format[] = [
   srt, vtt, ass, ssa, ttml, lrc, sbv, smi, microdvd,
   // Writing: text with structure.
   md, html, docx, pdf, pptx, doc, ppt, odt, odp, rtf, txt,
+  // Writing in other marks: what documentation, wikis, papers and notebooks are kept in. Read
+  // and written by Pandoc, some of them read only.
+  rst, latex, asciidoc, org, mediawiki, docbook, ipynb, textile, djot, dokuwiki, jira, muse, man, jats, opml,
+  creole, t2t, twiki, tikiwiki, vimwiki, pod,
   // Screenplays.
   fountain, fdx, drafter,
   // Fonts: the same tables in four wrappings.

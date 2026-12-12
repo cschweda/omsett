@@ -1,0 +1,23 @@
+= Guide
+:product: Omsett
+:url: https://omsett.com
+
+NOTE: {product} runs in the browser.
+
+[WARNING]
+====
+Keep the original file.
+====
+
+Visit {url}[the site of {product}]. A + sign and a pass:[*star*] are only letters.
+
+Term one:: What it means.
+Term two:: What that means.
+
+. First
+.. First of the first
+. Second
+
+----
+shown as typed  *not bold*
+----

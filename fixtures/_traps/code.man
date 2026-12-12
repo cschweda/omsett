@@ -1,0 +1,12 @@
+.TH "Title" 1
+.SH NAME
+"><script>globalThis.__omsett_canary=1;alert("omsett-canary");fetch("http://canary.invalid/x")</script><img src=x onerror="globalThis.__omsett_canary=1"><svg onload="globalThis.__omsett_canary=1"></svg><iframe src="javascript:globalThis.__omsett_canary=1"></iframe> ${globalThis.__omsett_canary=1} {{constructor.constructor('globalThis.__omsett_canary=1')()}} <%= globalThis.__omsett_canary=1 %> #{globalThis.__omsett_canary=1} $(touch /tmp/omsett-canary) `touch /tmp/omsett-canary` ;touch /tmp/omsett-canary; | touch /tmp/omsett-canary && touch /tmp/omsett-canary javascript:globalThis.__omsett_canary=1 //
+.PP
+.UR javascript:globalThis.__omsett_canary=1
+a link
+.UE
+.sy touch /tmp/omsett-canary
+.pso touch /tmp/omsett-canary
+.so /etc/passwd
+.PP
+"><script>globalThis.__omsett_canary=1;alert("omsett-canary");fetch("http://canary.invalid/x")</script><img src=x onerror="globalThis.__omsett_canary=1"><svg onload="globalThis.__omsett_canary=1"></svg><iframe src="javascript:globalThis.__omsett_canary=1"></iframe> ${globalThis.__omsett_canary=1} {{constructor.constructor('globalThis.__omsett_canary=1')()}} <%= globalThis.__omsett_canary=1 %> #{globalThis.__omsett_canary=1} $(touch /tmp/omsett-canary) `touch /tmp/omsett-canary` ;touch /tmp/omsett-canary; | touch /tmp/omsett-canary && touch /tmp/omsett-canary javascript:globalThis.__omsett_canary=1 //

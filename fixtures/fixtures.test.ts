@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { detect, MAX_PIXELS } from '@omsett/detect'
+import { detect, KNOWN_BY_NAME, MAX_PIXELS } from '@omsett/detect'
 import { engineInfo } from '@omsett/engines'
 import { createNodeEngines } from '@omsett/engines/node'
 import { deriveEdges, engineIds, everything, formatById, registry, writtenSize } from '@omsett/registry'
@@ -124,7 +124,7 @@ describe('fixtures through every Node-capable engine', () => {
           // the one thing written at another size, and the registry says which.
           // Markdown and Fountain are plain text with no mark of their own, known by name alone,
           // so for those two the name is given.
-          const after = await detect(output.blob, registry.formats, ['md', 'fountain', 'txt'].includes(to.id) ? output.name : undefined)
+          const after = await detect(output.blob, registry.formats, KNOWN_BY_NAME.has(to.id) ? output.name : undefined)
           expect(after.kind === 'known' && after.format.id).toBe(to.id)
           expect(after.kind === 'known' && after.dimensions).toEqual(
             writtenSize(candidate.defaultOptions, before.kind === 'known' ? before.dimensions : null),

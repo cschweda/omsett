@@ -213,8 +213,9 @@ export const audioLibavInfo: EngineInfo = {
   sourceUrl: 'https://github.com/cschweda/omsett/tree/main/packages/engines/vendor/libav',
 }
 
-// RTF: Pandoc, the document converter, built to WebAssembly by the Pandoc project and shipped
-// unchanged. It is the second-largest thing Omsett fetches, and only when an RTF is converted.
+// RTF and writing in marks (reStructuredText, LaTeX, AsciiDoc, wiki text and the rest): Pandoc,
+// the document converter, built to WebAssembly by the Pandoc project and shipped unchanged. It is
+// the second-largest thing Omsett fetches, and only when one of those is converted.
 // The size is the binary as shipped; packed with gzip, as omsett.com sends it, about 16 MB.
 export const pandocInfo: EngineInfo = {
   id: 'pandoc',

@@ -18,6 +18,7 @@ export { gunzip } from './gzip'
 export { isCfb, readCfb, type Cfb } from './cfb'
 export { ICNS_PACKED, readIcns, type Icns, type IcnsPicture } from './icns'
 export { isTarHeader } from './tar'
+export { KNOWN_BY_NAME } from './text'
 
 const DRAFTER = 'application/vnd.drafter.package+zip'
 /** Whether a ZIP's first entry is `mimetype`, stored, holding the Drafter media type. */

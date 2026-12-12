@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
-import { detect } from '@omsett/detect'
+import { detect, KNOWN_BY_NAME } from '@omsett/detect'
 import { registry } from '@omsett/registry'
 import { expect, type Page } from '@playwright/test'
 
@@ -48,14 +48,17 @@ export async function open(page: Page, path = '/') {
   await expect(page.getByTestId('sample')).toHaveText(/Try a sample \w+/)
 }
 
+/** Whether a file of this name is of a format that only a name can tell (`KNOWN_BY_NAME`). */
+const named = (name: string) => registry.formats.some((format) => KNOWN_BY_NAME.has(format.id) && format.extensions.includes(name.split('.').pop() ?? ''))
+
 /** Read a finished download and describe it from its bytes alone. */
 export async function describeDownload(page: Page, click: () => Promise<void>) {
   const [download] = await Promise.all([page.waitForEvent('download'), click()])
   const path = await download.path()
   const bytes = await readFile(path)
-  // Markdown, Fountain and plain text are known by name alone, so for those the name is given.
+  // Markdown, Fountain, plain text and writing in marks are known by name alone, so for those the name is given.
   const name = download.suggestedFilename()
-  const found = await detect(new Blob([bytes]), registry.formats, /\.(?:md|fountain|txt)$/.test(name) ? name : undefined)
+  const found = await detect(new Blob([bytes]), registry.formats, named(name) ? name : undefined)
   return { name, bytes, found }
 }
 

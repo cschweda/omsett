@@ -41,6 +41,18 @@ const FROM_TEXT = [
   { id: 'language-assumed', text: 'Plain text does not say what language it is in, and a web page should. Choose the language before converting.' },
 ]
 const TO_TEXT = [{ id: 'text-only', text: 'Only the words are kept: headings, lists and tables are set out as lines, and pictures as their descriptions. Bold, italic, links and layout are not.' }]
+// Writing in marks of other kinds, read and written by Pandoc.
+const MARKS_WRITTEN = ['rst', 'latex', 'asciidoc', 'mediawiki', 'docbook', 'ipynb', 'djot', 'man', 'jats', 'opml']
+const MARKS_READ = [...MARKS_WRITTEN, 'org', 'textile', 'dokuwiki', 'jira', 'muse', 'creole', 't2t', 'twiki', 'tikiwiki', 'vimwiki', 'pod']
+const FROM_MARKS = [{ id: 'marks-kept', text: 'Headings, lists, tables, links, bold, italic, code and notes are kept. Who wrote the document is not carried across, nor are comments in its source. Anything it asks to have put in from another file is missing, and the result says so. If it does not say what language it is in, the one chosen below is used.' }]
+const TO_MARKS = [{ id: 'marks-written', text: 'Headings, lists, tables, links, bold, italic and code are written in this format\'s own marks. A picture is written as its description: text has nowhere to keep the picture itself.' }]
+const LATEX_NOT_RUN = [{ id: 'latex-not-run', text: 'LaTeX is read, never run, and not typeset: the result has the words and structure of the document, not its layout. Commands the document defines for itself are followed where they can be; where they cannot, the result says so. A source cited by name is shown as its name. Formulas are kept as they are written.' }]
+const NOTEBOOK_SAVED = [{ id: 'notebook-as-saved', text: 'The notebook is set out as it was saved: its text, its code, and what the code printed when it was last run. Nothing is run. Charts and other pictures are kept where they are PNG, JPEG or GIF.' }]
+const WIKI_TEMPLATES = [{ id: 'wiki-templates', text: 'Templates and other things a wiki fills in when it shows a page are not filled in: there is no wiki here to ask. A link to another page of the wiki keeps its words and loses its address.' }]
+const OUTLINE_READ = [{ id: 'outline-read', text: 'Each entry of the outline becomes a heading, at the depth it has in the outline, with its note as the text beneath.' }]
+const OUTLINE_WRITTEN = [{ id: 'outline-written', text: 'Each heading becomes an entry of the outline, and the text under it becomes that entry\'s note, written in Markdown.' }]
+const MARKS_EXTRA: Record<string, typeof FROM_MARKS> = { latex: LATEX_NOT_RUN, ipynb: NOTEBOOK_SAVED, mediawiki: WIKI_TEMPLATES, dokuwiki: WIKI_TEMPLATES, twiki: WIKI_TEMPLATES, tikiwiki: WIKI_TEMPLATES, opml: OUTLINE_READ }
+
 const FROM_SLIDES = [{ id: 'slides-kept', text: 'Each slide becomes a section, with its title as a heading. Text, lists, tables, links and pictures with their descriptions are kept. Layout, animations and hidden slides are not, and speaker notes only if you choose to include them.' }]
 
 // Screenplays.
@@ -131,6 +143,8 @@ export const overrides: EdgeOverride[] = [
   { from: 'rtf', to: 'html', warnings: [...FROM_RTF, ...CHECK_ACCESS] },
   { from: 'html', to: 'rtf', warnings: [...TO_WORD, ...CHECK_ACCESS] },
   { from: 'txt', to: 'html', warnings: FROM_TEXT },
+  ...MARKS_READ.map((from) => ({ from, to: 'html', warnings: [...FROM_MARKS, ...(MARKS_EXTRA[from] ?? []), ...CHECK_ACCESS] })),
+  ...MARKS_WRITTEN.map((to) => ({ from: 'html', to, warnings: [...TO_MARKS, ...(to === 'opml' ? OUTLINE_WRITTEN : []), ...CHECK_ACCESS] })),
   { from: 'html', to: 'txt', warnings: TO_TEXT },
   ...BESIDE_WORKBOOK.flatMap((other) => [
     { from: 'xlsx', to: other, warnings: WORKBOOK_READ },

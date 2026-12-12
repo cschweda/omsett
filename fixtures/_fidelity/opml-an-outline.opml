@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>Trip</title></head>
+  <body>
+    <outline text="Before leaving">
+      <outline text="Passport" _note="Check the date on it."/>
+      <outline text="Tickets"/>
+    </outline>
+    <outline text="On the day" _note="Leave by nine.&#10;&#10;Bring *water*."/>
+    <outline text="A title with &lt;b&gt;tags&lt;/b&gt; &amp; marks *in* it"/>
+  </body>
+</opml>

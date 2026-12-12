@@ -7,8 +7,10 @@ when tests run.
   registered format through each engine that reads it. Samples of formats the registry does not
   know yet are waiting for the phase that adds them.
 - **`_cases/`**: files that exist to provoke one specific behaviour.
-- **`_fidelity/`**: the fidelity traps, ordinary Word documents built to come out as the wrong
-  Markdown, each with the Markdown it must come out as (`make-fidelity.py`,
+- **`_fidelity/`**: the fidelity traps, ordinary documents (Word, and writing in marks such as
+  reStructuredText, LaTeX and wiki text) built to come out as the wrong
+  Markdown, each with the Markdown it must come out as; and one page of letters that look like
+  marks, with what it must be written as in each format (`make-fidelity.py`,
   `fidelity.test.ts`). The traps in `_traps` ask whether a file can hurt the app; these ask
   whether what comes out is right.
 - **`_tools/`**: the scripts that made them. `_tools/make-samples.sh` rebuilds everything except

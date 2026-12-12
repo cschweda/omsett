@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Marks that are only letters</title></head>
+<body>
+<h1>Marks that are only letters</h1>
+<p>None of these is markup: *stars*, _underscores_, `ticks`, [[double brackets]], {{braces}}, |pipes|, ~tildes~, ^carets^, #hash, =equals=, +plus+, -dash-, //slashes//, ''quotes'', @at@, %percent%, $dollars$, \backslash, &amp;ampersand, &lt;angle&gt;.</p>
+<p>= Not a heading =</p>
+<p>h1. Not a heading either</p>
+<p># Nor this, and * this is not a list, nor - this, nor 1. this.</p>
+<p>.TH not a title line</p>
+<p>| not | a | table |</p>
+<p>.. not a comment, and :not-a-field: either, nor %a comment, nor \section{a command}.</p>
+<p>- A dash first, in a paragraph that is not a list.</p>
+<p>+ A plus first.</p>
+<p>* A star first.</p>
+<p>1. A number first.</p>
+<p>#. A hash and a dot first.</p>
+<p>:field: A colon first.</p>
+<p>; A semicolon first.</p>
+<p>&gt; An angle first, which is not a quotation.</p>
+<p>&gt;&gt;&gt; three angles first</p>
+<p>---- four dashes first</p>
+<p>=== Three equals first</p>
+<p>== Two equals first ==</p>
+<p>! A bang first.</p>
+<p>{| a brace and a pipe first</p>
+<p>|| two pipes first, and !! two bangs, and || two more</p>
+<p>__ two underscores first, and __TOC__ and ~~~~ four tildes and ISBN 0-306-40615-2.</p>
+<p>[1] A number in brackets first, and a footnote mark[^1] and a citation [@key] that are neither.</p>
+<p>// two slashes first</p>
+<p>%% two per cent signs first</p>
+<p>``` three ticks first</p>
+<p>NOTE: a word and a colon first.</p>
+<p>Term:: two colons after a word, and include::other.adoc[] and image::x.png[] and {attribute} and &lt;&lt;anchor&gt;&gt; and (C) and -&gt; and =&gt;.</p>
+<p>An ellipsis... and a dash -- between words, a longer --- one, 'single' quotes, "double" ones, a_b_c and 2^10 and H~2~O, (R) and (TM), a &lt;= b and a &lt;- b, and &amp;#126; which is five letters.</p>
+<h2>A table whose cells hold marks</h2>
+<table>
+<thead><tr><th>Mark</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>A pipe</td><td>a | b</td></tr>
+<tr><td>A star</td><td>2 * 3 * 4</td></tr>
+<tr><td>Nothing</td><td></td></tr>
+</tbody>
+</table>
+<h2>Lists inside lists</h2>
+<ol>
+<li>First<ul><li>A point<ol><li>Its first step</li><li>Its second</li></ol></li><li>Another point</li></ul></li>
+<li>Second, with <strong>bold <em>and slanted</em></strong> words and <code>code with `ticks` and *stars*</code></li>
+</ol>
+<p>A link whose words hold marks: <a href="https://example.org/a_b?c=1&amp;d=[2]">[see] the *page*</a>. Café 字幕 ñ — “quoted”.</p>
+<pre><code>shown as typed:  *not bold*  [[not a link]]
+  \not{a command}  &lt;not a tag&gt;</code></pre>
+<blockquote><p>A quotation</p><p>of two paragraphs.</p></blockquote>
+</body>
+</html>

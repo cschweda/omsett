@@ -1,0 +1,47 @@
+.\" A comment, which is not part of the page.
+.TH "About Omsett" "7" "" "" ""
+.SH What it does
+\fBNothing leaves your device.\fR It is \fIfree\fR and open source; see
+.UR https://omsett.com
+omsett.com
+.UE .
+.SS What it converts
+.IP \(bu 2
+Pictures
+.IP \(bu 2
+Data
+.RS 2
+.IP \(bu 2
+JSON and CSV
+.IP \(bu 2
+Workbooks
+.RE
+.IP \(bu 2
+Subtitles
+.IP "1." 3
+Drop a file
+.IP "2." 3
+Pick a format
+.PP
+.TS
+tab(@);
+l l.
+T{
+Format
+T}@T{
+Kind
+T}
+_
+T{
+PNG
+T}@T{
+Picture
+T}
+T{
+JSON
+T}@T{
+Data
+T}
+.TE
+.PP
+Café 字幕, & <not a tag>.

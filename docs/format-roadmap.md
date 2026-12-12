@@ -157,7 +157,7 @@ When a format ships, update its row here, in the same change.
 | Markdown ↔ HTML | Browser | `markup` (unified: remark and rehype), cleaned with rehype-sanitize | **Shipped** (0.12.0) |
 | The page's language, chosen when converting Markdown to HTML | Browser | the same | **Shipped** (0.14.0) |
 | "The article only" from a web page, without its navigation and footer | Browser | the same | Planned |
-| reStructuredText, LaTeX, Org, AsciiDoc, Typst, MediaWiki, DocBook, Jupyter, Textile, man, OPML to each other and to Markdown and HTML, and to DOCX, EPUB, PPTX | Browser | Pandoc (WASM), already fetched for RTF | Planned |
+| reStructuredText, LaTeX, AsciiDoc, Org, MediaWiki, DocBook, Jupyter, Textile, Djot, DokuWiki, Jira, Muse, man, JATS, OPML, Creole, txt2tags, TWiki, Tiki, Vimwiki, POD to each other and to Markdown, HTML, DOCX, ODT, RTF, EPUB, PDF | Browser | Pandoc (WASM), shut in (`sandbox`), after Omsett's own checks of the file; its page cleaned and mended like any other | **Done**: all 21 read; 10 written (reStructuredText, LaTeX, AsciiDoc, MediaWiki, DocBook, Jupyter, Djot, man, JATS, OPML). Org, Textile, DokuWiki, Jira and Muse are written once their marks can be guarded. Typst and FictionBook wait for readers of Omsett's own |
 | Source files and logs, read as text (never run) | Browser | — | Planned |
 | MHTML (read) | Browser | JavaScript | Planned |
 

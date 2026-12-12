@@ -1,0 +1,17 @@
+h2. Notes
+
+A _slanted_ word, a *bold* one, a -struck- one, a +new+ one, @code@, and 2 * 3 * 4 which is not bold.
+
+bq. A quotation.
+
+# One
+## One, first
+# Two
+
+|_. Name|_. Count|
+|Ada|3|
+|\2. Both columns|
+
+"A link":https://example.org and an acronym: ABC(Always Be Converting).
+
+fn1. A note that nothing points to.

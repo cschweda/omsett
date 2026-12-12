@@ -17,5 +17,6 @@ export const trapGroups: Record<string, string> = {
   pdf: 'PDF: programs that run on opening, pages that hold themselves, tags that tell nothing',
   books: 'E-books: locked, packed to explode, or pointing at pages that are not there',
   sound: 'Sound: cut short, lying about its length, or packed in ways it does not say',
+  marks: 'Writing in marks: files that ask for other files, commands that never end, and nesting without a bottom',
   code: 'Code: one adversarial payload planted in every format, to show that nothing runs',
 }

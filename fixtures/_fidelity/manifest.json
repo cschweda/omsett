@@ -88,5 +88,205 @@
     "file": "links-in-every-form.docx",
     "expect": "links-in-every-form.md",
     "why": "A link by relationship, a link made by a field, a link whose words are its address, and a link styled but going nowhere."
+  },
+  {
+    "file": "rst-a-title-and-one-section.rst",
+    "expect": "rst-a-title-and-one-section.md",
+    "why": "A document title followed by a single section. reStructuredText's own tools take such a section's heading for a subtitle; here it has a paragraph and a section of its own, and is a section."
+  },
+  {
+    "file": "rst-a-table-with-joined-cells.rst",
+    "expect": "rst-a-table-with-joined-cells.md",
+    "why": "A table drawn with lines, one cell of which spans two columns, and a simple table with a cell left empty."
+  },
+  {
+    "file": "rst-notes-warnings-and-terms.rst",
+    "expect": "rst-notes-warnings-and-terms.md",
+    "why": "A note and a warning set apart, a list of terms, fields at the top of a section, and two footnotes, one numbered and one named."
+  },
+  {
+    "file": "rst-marks-that-are-only-letters.rst",
+    "expect": "rst-marks-that-are-only-letters.md",
+    "why": "A star and a backtick written to be read as themselves, lines kept as they are broken, a word that stands for another, and a block shown as typed."
+  },
+  {
+    "file": "latex-a-command-of-its-own.tex",
+    "expect": "latex-a-command-of-its-own.md",
+    "why": "A document that defines two commands and uses them. Omsett follows no command a document defines, so what each would have written is missing, and the rest is exact: the per cent sign, the ampersand, the dashes and the quotation marks."
+  },
+  {
+    "file": "latex-formulas-and-notes.tex",
+    "expect": "latex-formulas-and-notes.md",
+    "why": "Formulas in a line and on a line of their own, a footnote, a list of terms, a quotation, and a block shown as typed with a per cent sign in it that is not a comment."
+  },
+  {
+    "file": "latex-a-table-with-a-wide-cell.tex",
+    "expect": "latex-a-table-with-a-wide-cell.md",
+    "why": "A table with a caption and a cell across two columns, a reference to a label that is not there, and a citation."
+  },
+  {
+    "file": "org-tasks-tags-and-drawers.org",
+    "expect": "org-tasks-tags-and-drawers.md",
+    "why": "Headings that are tasks, with tags, a deadline, properties and a logbook; a checklist; marks inside a heading; code that is shown and never run; and a comment."
+  },
+  {
+    "file": "asciidoc-a-table-with-a-footer.adoc",
+    "expect": "asciidoc-a-table-with-a-footer.md",
+    "why": "Two tables: one whose last row is a footer and says so, and one with no footer, whose last row Pandoc would take for one."
+  },
+  {
+    "file": "asciidoc-notes-and-values.adoc",
+    "expect": "asciidoc-notes-and-values.md",
+    "why": "A note and a warning, values named at the top and used in the text and in a link, marks written to be read as themselves, terms, a numbered list inside another, and a block shown as typed."
+  },
+  {
+    "file": "mediawiki-templates-and-links.mediawiki",
+    "expect": "mediawiki-templates-and-links.md",
+    "why": "A template, links to other pages of the wiki and to another site, a footnote, marks switched off, terms, a numbered list inside a bulleted one, a contents marker and a category."
+  },
+  {
+    "file": "mediawiki-a-table-with-settings.mediawiki",
+    "expect": "mediawiki-a-table-with-settings.md",
+    "why": "A wiki table with settings on the table and on its cells, a caption, two cells written on one line, and a cell across two columns."
+  },
+  {
+    "file": "textile-marks-and-a-table.textile",
+    "expect": "textile-marks-and-a-table.md",
+    "why": "Marks for slanted, bold, struck and new words beside stars that are only multiplication, a numbered list inside another, a table with a cell across two columns, and a footnote nothing points to."
+  },
+  {
+    "file": "dokuwiki-marks-and-a-table.dokuwiki",
+    "expect": "dokuwiki-marks-and-a-table.md",
+    "why": "DokuWiki's marks, marks switched off, a numbered list inside a bulleted one, a table with a cell across two columns, links inside and outside the wiki, a footnote and a block of code."
+  },
+  {
+    "file": "jira-an-issue.jira",
+    "expect": "jira-an-issue.md",
+    "why": "An issue as Jira keeps it: numbered steps with points inside, code holding braces, a quotation, text shown as typed, a table whose cells hold Jira's ticks and crosses, and a link."
+  },
+  {
+    "file": "djot-marks-and-a-table.dj",
+    "expect": "djot-marks-and-a-table.md",
+    "why": "Djot's marks, a term, a checklist, a table whose columns are set left and right, a footnote, and a part set apart with a name."
+  },
+  {
+    "file": "muse-a-chapter.muse",
+    "expect": "muse-a-chapter.md",
+    "why": "A chapter in Muse: three weights of emphasis, marks switched off, a quotation, a term, verse with an indented line, a footnote and a comment."
+  },
+  {
+    "file": "man-a-command.man",
+    "expect": "man-a-command.md",
+    "why": "A manual page as they are written: a synopsis in bold and slanted type, options each with its explanation, an example kept as typed, and references to other manuals."
+  },
+  {
+    "file": "docbook-a-chapter.dbk",
+    "expect": "docbook-a-chapter.md",
+    "why": "A chapter of a manual: a command, an option and a file name, a warning and a titled note, terms, a program listing, a table with a title and a cell across two columns, a footnote and a link."
+  },
+  {
+    "file": "jats-an-article.jats",
+    "expect": "jats-an-article.md",
+    "why": "A journal article: an abstract, subscript and superscript, a footnote, a citation, a quotation, a table with a caption, and a list of references at the back."
+  },
+  {
+    "file": "opml-an-outline.opml",
+    "expect": "opml-an-outline.md",
+    "why": "An outline three entries wide and two deep, with notes, one of two paragraphs, and an entry whose words hold tags and marks."
+  },
+  {
+    "file": "ipynb-cells-of-every-kind.ipynb",
+    "expect": "ipynb-cells-of-every-kind.md",
+    "why": "A notebook with text, code that gave a result, code that failed, a raw cell, and code that was never run."
+  },
+  {
+    "file": "creole-marks-and-a-table.creole",
+    "expect": "creole-marks-and-a-table.md",
+    "why": "Creole's marks, a mark switched off, a line broken in two, a list inside a list, a table, text shown as typed, and links."
+  },
+  {
+    "file": "t2t-marks-and-a-table.t2t",
+    "expect": "t2t-marks-and-a-table.md",
+    "why": "txt2tags: the three lines that open every file, its marks, a list inside a list, a term, a table, text shown as typed, a comment and a link."
+  },
+  {
+    "file": "twiki-marks-and-a-table.twiki",
+    "expect": "twiki-marks-and-a-table.md",
+    "why": "TWiki's marks, a word kept from becoming a link, a numbered list inside a bulleted one, a term, a table, text shown as typed, and links."
+  },
+  {
+    "file": "tiki-marks-and-a-table.tiki",
+    "expect": "tiki-marks-and-a-table.md",
+    "why": "Tiki's marks, a list inside a list, a term, a table, marks switched off, and links."
+  },
+  {
+    "file": "vimwiki-marks-and-a-table.vimwiki",
+    "expect": "vimwiki-marks-and-a-table.md",
+    "why": "Vimwiki's marks, a checklist with a numbered list inside it, a term, a table, a block of code, links and tags."
+  },
+  {
+    "file": "pod-a-module.pod",
+    "expect": "pod-a-module.md",
+    "why": "The manual of a Perl module: code shown as typed, marks for code, a file name, slanted and bold, a mark written to be read as itself, links, a list of named items, and a comment."
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.rst",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as rst.",
+    "to": "rst"
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.tex",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as latex.",
+    "to": "latex"
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.adoc",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as asciidoc.",
+    "to": "asciidoc"
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.mediawiki",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as mediawiki.",
+    "to": "mediawiki"
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.dbk",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as docbook.",
+    "to": "docbook"
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.ipynb",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as ipynb.",
+    "to": "ipynb"
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.dj",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as djot.",
+    "to": "djot"
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.man",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as man.",
+    "to": "man"
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.jats",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as jats.",
+    "to": "jats"
+  },
+  {
+    "file": "page-full-of-marks.html",
+    "expect": "page-full-of-marks.to.opml",
+    "why": "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as opml.",
+    "to": "opml"
   }
 ]

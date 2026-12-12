@@ -1,0 +1,28 @@
+= About Omsett
+SECRET-AUTHOR
+:lang: en-GB
+
+== What it does
+
+*Nothing leaves your device.* It is _free_ and open source; see https://omsett.com[omsett.com].
+
+=== What it converts
+
+* Pictures
+* Data
+** JSON and CSV
+** Workbooks
+* Subtitles
+
+. Drop a file
+. Pick a format
+
+[options="header"]
+|===
+|Format |Kind
+|PNG |Picture
+|JSON |Data
+|===
+
+// A comment, which is not part of the page.
+Café 字幕, & <not a tag>.

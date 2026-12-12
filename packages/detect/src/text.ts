@@ -30,6 +30,52 @@ const FDX = found('fdx', 'application/xml')
 const HTML = found('html', 'text/html')
 const MARKDOWN = found('md', 'text/markdown')
 const PLAIN = found('txt', 'text/plain')
+const DOCBOOK = found('docbook', 'application/docbook+xml')
+const JATS = found('jats', 'application/jats+xml')
+const OPML = found('opml', 'text/x-opml')
+const NOTEBOOK = found('ipynb', 'application/x-ipynb+json')
+const LATEX = found('latex', 'application/x-tex')
+const MAN = found('man', 'text/troff')
+const ORG = found('org', 'text/org')
+
+/**
+ * Writing in marks of its own kind: wiki text, reStructuredText, AsciiDoc and the rest. Like
+ * Markdown, each is any text at all, with or without its marks, so nothing in a file can say
+ * that it is one of them. Its name is the only thing that can.
+ */
+const MARKS: Record<string, Found> = {
+  md: MARKDOWN,
+  markdown: MARKDOWN,
+  mdown: MARKDOWN,
+  rst: found('rst', 'text/x-rst'),
+  rest: found('rst', 'text/x-rst'),
+  adoc: found('asciidoc', 'text/asciidoc'),
+  asciidoc: found('asciidoc', 'text/asciidoc'),
+  org: ORG,
+  mediawiki: found('mediawiki', 'text/x-wiki'),
+  wiki: found('mediawiki', 'text/x-wiki'),
+  textile: found('textile', 'text/x-textile'),
+  dj: found('djot', 'text/x-djot'),
+  djot: found('djot', 'text/x-djot'),
+  dokuwiki: found('dokuwiki', 'text/x-dokuwiki'),
+  jira: found('jira', 'text/x-jira'),
+  muse: found('muse', 'text/x-muse'),
+  creole: found('creole', 'text/x-creole'),
+  t2t: found('t2t', 'text/x-txt2tags'),
+  twiki: found('twiki', 'text/x-twiki'),
+  tiki: found('tikiwiki', 'text/x-tikiwiki'),
+  tikiwiki: found('tikiwiki', 'text/x-tikiwiki'),
+  vimwiki: found('vimwiki', 'text/x-vimwiki'),
+  pod: found('pod', 'text/x-pod'),
+  tex: LATEX,
+  latex: LATEX,
+  ltx: LATEX,
+  man: MAN,
+  roff: MAN,
+}
+
+/** The ids of the formats that are known by name alone: what a test must give a name for. */
+export const KNOWN_BY_NAME: ReadonlySet<string> = new Set([...Object.values(MARKS).map((mark) => mark.ext), 'fountain', 'txt'])
 
 /** What a name's ending claims, for the formats whose contents cannot say. */
 const NAMED: Record<string, Found> = {
@@ -181,7 +227,8 @@ export function sniffText(head: Uint8Array, complete: boolean, name?: string): F
 
   // Markdown is any text at all, with or without its marks, so nothing in a file can say that
   // it is Markdown. Its name is the only thing that can.
-  if (ending !== null && ['md', 'markdown', 'mdown'].includes(ending)) return MARKDOWN
+  // The same is true of the other kinds of writing in marks, each by its own ending.
+  if (ending !== null && Object.hasOwn(MARKS, ending)) return MARKS[ending]!
   // The same goes for a screenplay in Fountain: it is plain text with no mark of its own.
   if (ending !== null && ['fountain', 'spmd'].includes(ending)) return FOUNTAIN
 
@@ -198,6 +245,15 @@ export function sniffText(head: Uint8Array, complete: boolean, name?: string): F
     if (root === 'tt') return TTML
     // Final Draft's scripts are XML with a tag of their own at the top.
     if (root === 'FinalDraft') return FDX
+    // An outline, a technical book and a journal article are XML that says which it is: by
+    // its outermost tag, and for the last two by the vocabulary or the rules it names.
+    if (root === 'opml') return OPML
+    if (/^(?:article|book|chapter|section|refentry)$/.test(root ?? '')) {
+      if (/docbook\.org\/ns\/docbook|DTD DocBook/i.test(start)) return DOCBOOK
+      if (root === 'article' && /DTD JATS|Journal (?:Archiving|Publishing|Article)|\sdtd-version\s*=/i.test(start)) return JATS
+      if (ending === 'dbk' || ending === 'docbook') return DOCBOOK
+      if (ending === 'jats' && root === 'article') return JATS
+    }
     if (/^<!doctype\s+html/i.test(start) || root?.toLowerCase() === 'html') return HTML
     // A piece of a page, with no <html> around it, reads like XML. Its name says which it is.
     if (ending === 'html' || ending === 'htm') return root ? HTML : null
@@ -209,7 +265,19 @@ export function sniffText(head: Uint8Array, complete: boolean, name?: string): F
 
   const claimed = ending ? NAMED[ending] : undefined
 
+  // A LaTeX document says what class of document it is before anything else but comments; a
+  // manual page opens with its title line, after comments of its own; an Org file that states
+  // its title does so in a line no other format writes.
+  const said = lines.find((line) => !/^\s*%/.test(line))?.trimStart() ?? ''
+  if (/^\\documentclass\s*[[{]/.test(said)) return LATEX
+  const manual = lines.find((line) => !/^[.']\\"/.test(line)) ?? ''
+  if (/^\.TH\s+\S/.test(manual)) return MAN
+  if (/^#\+title:\s*\S/i.test(first)) return ORG
+
   if (first.startsWith('{') || first.startsWith('[')) {
+    // A notebook is JSON that holds cells and says which edition of the notebook format it is.
+    // Its name says so; and so does the whole of it, where the whole is in hand.
+    if (first.startsWith('{') && (ending === 'ipynb' || (complete && /"nbformat"\s*:\s*\d/.test(decoded) && /"cells"\s*:\s*\[/.test(decoded)))) return NOTEBOOK
     // "[package]" opens a TOML file, and is not JSON.
     if (isTomlTable(first) && !parses(first)) return TOML
     // Each line a whole value, more than once: JSON Lines. One such line is that only by name.

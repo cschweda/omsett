@@ -1,0 +1,28 @@
+#+TITLE: Plan
+
+* TODO Write the report                                              :work:urgent:
+  DEADLINE: <2026-12-20 Sun>
+  :PROPERTIES:
+  :Effort:   2h
+  :END:
+  :LOGBOOK:
+  CLOCK: [2026-12-12 Sat 10:00]--[2026-12-12 Sat 11:00] =>  1:00
+  :END:
+
+The body of the task.
+
+* DONE Send the invoice
+  CLOSED: [2026-12-10 Thu 09:00]
+
+- [X] Printed
+- [ ] Posted
+
+** A heading with =code= and ~verbatim~ and a_{sub} and b^{super}
+
+#+BEGIN_SRC python
+print("shown, never run")
+#+END_SRC
+
+#+BEGIN_COMMENT
+Not part of the document.
+#+END_COMMENT

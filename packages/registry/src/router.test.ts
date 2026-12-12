@@ -62,6 +62,7 @@ describe('router, real registry', () => {
       'json', 'yaml', 'csv', 'xlsx', 'xml', 'toml', 'jsonl', 'tsv', 'vcf', 'ics', 'xls', 'ods',
       'srt', 'vtt', 'ass', 'ssa', 'ttml', 'lrc', 'sbv', 'smi', 'microdvd',
       'md', 'html', 'docx', 'pdf', 'pptx', 'doc', 'ppt', 'odt', 'odp', 'rtf', 'txt',
+      'rst', 'latex', 'asciidoc', 'org', 'mediawiki', 'docbook', 'ipynb', 'textile', 'djot', 'dokuwiki', 'jira', 'muse', 'man', 'jats', 'opml', 'creole', 't2t', 'twiki', 'tikiwiki', 'vimwiki', 'pod',
       'fountain', 'fdx', 'drafter',
       'woff2', 'woff', 'ttf', 'otf',
       'zip', 'tgz', 'tar',
@@ -69,7 +70,7 @@ describe('router, real registry', () => {
       'epub', 'azw3', 'mobi',
     ])
     const readOnly = new Set(everything.formats.filter((f) => f.readOnly).map((f) => f.id))
-    expect([...readOnly].sort()).toEqual(['aac', 'ac3', 'apng', 'azw3', 'dcm', 'dng', 'doc', 'exr', 'fits', 'hdr', 'heic', 'mobi', 'odp', 'ods', 'pcx', 'ppt', 'pptx', 'psb', 'psd', 'ras', 'sgi', 'svg', 'svgz', 'tta', 'wma', 'xls'])
+    expect([...readOnly].sort()).toEqual(['aac', 'ac3', 'apng', 'azw3', 'creole', 'dcm', 'dng', 'doc', 'dokuwiki', 'exr', 'fits', 'hdr', 'heic', 'jira', 'mobi', 'muse', 'odp', 'ods', 'org', 'pcx', 'pod', 'ppt', 'pptx', 'psb', 'psd', 'ras', 'sgi', 'svg', 'svgz', 't2t', 'textile', 'tikiwiki', 'tta', 'twiki', 'vimwiki', 'wma', 'xls'])
     // Every pair of the same kind converts, directly or through a step in between; nothing is
     // written as HEIC. A picture never becomes data, nor data a picture.
     const kind = (id: string) => formatById(everything, id)!.category
@@ -87,7 +88,7 @@ describe('router, real registry', () => {
     // Data formats convert to each other in one step, and a file is offered only its own kind.
     expect(all.route('csv', 'yaml')!.edges.map((e) => e.candidates[0]!.engine)).toEqual(['data'])
     // A data file is offered data formats, and after them the ways of setting a table out to be read.
-    expect(all.targetsFor(['json']).map((t) => t.format.id)).toEqual(['json', 'yaml', 'csv', 'xlsx', 'xml', 'toml', 'jsonl', 'tsv', 'vcf', 'ics', 'xls', 'ods', 'md', 'html', 'docx', 'pdf', 'doc', 'odt', 'rtf', 'txt'])
+    expect(all.targetsFor(['json']).map((t) => t.format.id)).toEqual(['json', 'yaml', 'csv', 'xlsx', 'xml', 'toml', 'jsonl', 'tsv', 'vcf', 'ics', 'xls', 'ods', 'md', 'html', 'docx', 'pdf', 'doc', 'odt', 'rtf', 'txt', 'rst', 'latex', 'asciidoc', 'org', 'mediawiki', 'docbook', 'ipynb', 'textile', 'djot', 'dokuwiki', 'jira', 'muse', 'man', 'jats', 'opml', 'creole', 't2t', 'twiki', 'tikiwiki', 'vimwiki', 'pod'])
     expect(all.route('csv', 'html')!.edges.map((e) => e.candidates[0]!.engine)).toEqual(['data'])
     expect(all.route('xlsx', 'pdf')!.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['xlsx>html', 'html>pdf'])
     expect(all.route('xls', 'pdf')!.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['xls>html', 'html>pdf'])
@@ -119,7 +120,7 @@ describe('router, real registry', () => {
     expect(all.route('otf', 'woff2')!.warnings.map((w) => w.id)).toEqual(['font-licence'])
     // Markdown and HTML become each other and nothing else.
     expect(all.route('md', 'html')!.edges.map((e) => e.candidates[0]!.engine)).toEqual(['markup'])
-    expect(all.targetsFor(['html']).map((t) => t.format.id)).toEqual(['md', 'html', 'docx', 'pdf', 'pptx', 'doc', 'ppt', 'odt', 'odp', 'rtf', 'txt', 'epub', 'azw3', 'mobi'])
+    expect(all.targetsFor(['html']).map((t) => t.format.id)).toEqual(['md', 'html', 'docx', 'pdf', 'pptx', 'doc', 'ppt', 'odt', 'odp', 'rtf', 'txt', 'rst', 'latex', 'asciidoc', 'org', 'mediawiki', 'docbook', 'ipynb', 'textile', 'djot', 'dokuwiki', 'jira', 'muse', 'man', 'jats', 'opml', 'creole', 't2t', 'twiki', 'tikiwiki', 'vimwiki', 'pod', 'epub', 'azw3', 'mobi'])
     // PDF is written from a page, by the engine fetched for that alone; everything else reaches it through a page.
     expect(all.route('html', 'pdf')!.edges.map((e) => e.candidates[0]!.engine)).toEqual(['typst'])
     expect(all.route('docx', 'pdf')!.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['docx>html', 'html>pdf'])
@@ -168,6 +169,21 @@ describe('router, real registry', () => {
     expect(all.route('docx', 'rtf')!.edges.map((e) => `${e.from}>${e.to}:${e.candidates[0]!.engine}`)).toEqual(['docx>html:markup', 'html>rtf:markup'])
     expect(all.route('md', 'txt')!.edges.map((e) => `${e.from}>${e.to}:${e.candidates[0]!.engine}`)).toEqual(['md>html:markup', 'html>txt:markup'])
     expect(all.route('txt', 'pdf')!.edges.map((e) => e.to)).toEqual(['html', 'pdf'])
+    // Writing in marks of other kinds is read and written by Pandoc, by way of a page, so each reaches
+    // every document format and every other kind of marks in two steps; six of them are read only.
+    expect(all.route('rst', 'docx')!.edges.map((e) => `${e.from}>${e.to}:${e.candidates[0]!.engine}`)).toEqual(['rst>html:pandoc', 'html>docx:markup'])
+    expect(all.route('docx', 'latex')!.edges.map((e) => `${e.from}>${e.to}:${e.candidates[0]!.engine}`)).toEqual(['docx>html:markup', 'html>latex:pandoc'])
+    expect(all.route('mediawiki', 'md')!.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['mediawiki>html', 'html>md'])
+    expect(all.route('ipynb', 'pdf')!.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['ipynb>html', 'html>pdf'])
+    expect(all.route('docx', 'org')).toBeNull()
+    expect(all.route('org', 'asciidoc')!.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['org>html', 'html>asciidoc'])
+    expect(all.route('pdf', 'rst')!.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['pdf>html', 'html>rst'])
+    expect(all.route('xlsx', 'mediawiki')!.edges.map((e) => `${e.from}>${e.to}`)).toEqual(['xlsx>html', 'html>mediawiki'])
+    expect(all.route('latex', 'html')!.edges[0]!.candidates[0]!.defaultOptions).toEqual({ language: 'en' })
+    expect(all.route('latex', 'docx')!.warnings.map((w) => w.id)).toEqual(expect.arrayContaining(['marks-kept', 'latex-not-run', 'accessibility-check']))
+    expect(all.route('docx', 'rst')!.warnings.map((w) => w.id)).toEqual(expect.arrayContaining(['marks-written', 'accessibility-check']))
+    expect(all.route('ipynb', 'md')!.warnings.map((w) => w.id)).toContain('notebook-as-saved')
+    expect(all.targetsFor(['md']).find((t) => t.format.id === 'pod')!.reason).toBe('POD can be read but not written yet')
     // An OpenDocument text is written from a page, so every document reaches one by way of a page.
     for (const from of ['md', 'docx', 'doc', 'pdf', 'pptx', 'odp']) {
       expect(all.route(from, 'odt')!.edges.map((e) => e.to).slice(-2), from).toEqual(['html', 'odt'])
@@ -232,7 +248,7 @@ describe('router, real registry', () => {
     // Every conversion of a book says that it is only as accessible as its publisher made it.
     for (const to of ['pdf', 'docx', 'md', 'html']) expect(all.route('epub', to)!.warnings.map((w) => w.id), to).toContain('book-as-published')
     // For a book, the formats of books are offered first, and then what else a book can become.
-    expect(all.targetsFor(['azw3']).map((t) => t.format.id)).toEqual(['epub', 'azw3', 'mobi', 'md', 'html', 'docx', 'pdf', 'pptx', 'doc', 'ppt', 'odt', 'odp', 'rtf', 'txt'])
+    expect(all.targetsFor(['azw3']).map((t) => t.format.id)).toEqual(['epub', 'azw3', 'mobi', 'md', 'html', 'docx', 'pdf', 'pptx', 'doc', 'ppt', 'odt', 'odp', 'rtf', 'txt', 'rst', 'latex', 'asciidoc', 'org', 'mediawiki', 'docbook', 'ipynb', 'textile', 'djot', 'dokuwiki', 'jira', 'muse', 'man', 'jats', 'opml', 'creole', 't2t', 'twiki', 'tikiwiki', 'vimwiki', 'pod'])
     expect(all.targetsFor(['azw3', 'docx']).map((t) => t.format.id).slice(0, 4)).toEqual(['md', 'html', 'docx', 'pdf'])
     expect(all.targetsFor(['azw3']).find((t) => t.format.id === 'mobi')!.reason).toBe('MOBI can be read but not written')
     // HEIC is decoded to PNG first, without loss, and goes on from there.

@@ -326,6 +326,49 @@ case(
 )
 
 
+# Documents in the other kinds of writing in marks (reStructuredText, LaTeX, Org, AsciiDoc, wiki
+# text, DocBook, notebooks). These are text, written by hand and kept beside this script's
+# output as they are; each is built round something its format does that a reader gets wrong.
+# What each must come out as was checked by reading it against the rules of its format.
+MARKS = [
+    ("rst-a-title-and-one-section.rst", "A document title followed by a single section. reStructuredText's own tools take such a section's heading for a subtitle; here it has a paragraph and a section of its own, and is a section."),
+    ("rst-a-table-with-joined-cells.rst", "A table drawn with lines, one cell of which spans two columns, and a simple table with a cell left empty."),
+    ("rst-notes-warnings-and-terms.rst", "A note and a warning set apart, a list of terms, fields at the top of a section, and two footnotes, one numbered and one named."),
+    ("rst-marks-that-are-only-letters.rst", "A star and a backtick written to be read as themselves, lines kept as they are broken, a word that stands for another, and a block shown as typed."),
+    ("latex-a-command-of-its-own.tex", "A document that defines two commands and uses them. Omsett follows no command a document defines, so what each would have written is missing, and the rest is exact: the per cent sign, the ampersand, the dashes and the quotation marks."),
+    ("latex-formulas-and-notes.tex", "Formulas in a line and on a line of their own, a footnote, a list of terms, a quotation, and a block shown as typed with a per cent sign in it that is not a comment."),
+    ("latex-a-table-with-a-wide-cell.tex", "A table with a caption and a cell across two columns, a reference to a label that is not there, and a citation."),
+    ("org-tasks-tags-and-drawers.org", "Headings that are tasks, with tags, a deadline, properties and a logbook; a checklist; marks inside a heading; code that is shown and never run; and a comment."),
+    ("asciidoc-a-table-with-a-footer.adoc", "Two tables: one whose last row is a footer and says so, and one with no footer, whose last row Pandoc would take for one."),
+    ("asciidoc-notes-and-values.adoc", "A note and a warning, values named at the top and used in the text and in a link, marks written to be read as themselves, terms, a numbered list inside another, and a block shown as typed."),
+    ("mediawiki-templates-and-links.mediawiki", "A template, links to other pages of the wiki and to another site, a footnote, marks switched off, terms, a numbered list inside a bulleted one, a contents marker and a category."),
+    ("mediawiki-a-table-with-settings.mediawiki", "A wiki table with settings on the table and on its cells, a caption, two cells written on one line, and a cell across two columns."),
+    ("textile-marks-and-a-table.textile", "Marks for slanted, bold, struck and new words beside stars that are only multiplication, a numbered list inside another, a table with a cell across two columns, and a footnote nothing points to."),
+    ("dokuwiki-marks-and-a-table.dokuwiki", "DokuWiki's marks, marks switched off, a numbered list inside a bulleted one, a table with a cell across two columns, links inside and outside the wiki, a footnote and a block of code."),
+    ("jira-an-issue.jira", "An issue as Jira keeps it: numbered steps with points inside, code holding braces, a quotation, text shown as typed, a table whose cells hold Jira's ticks and crosses, and a link."),
+    ("djot-marks-and-a-table.dj", "Djot's marks, a term, a checklist, a table whose columns are set left and right, a footnote, and a part set apart with a name."),
+    ("muse-a-chapter.muse", "A chapter in Muse: three weights of emphasis, marks switched off, a quotation, a term, verse with an indented line, a footnote and a comment."),
+    ("man-a-command.man", "A manual page as they are written: a synopsis in bold and slanted type, options each with its explanation, an example kept as typed, and references to other manuals."),
+    ("docbook-a-chapter.dbk", "A chapter of a manual: a command, an option and a file name, a warning and a titled note, terms, a program listing, a table with a title and a cell across two columns, a footnote and a link."),
+    ("jats-an-article.jats", "A journal article: an abstract, subscript and superscript, a footnote, a citation, a quotation, a table with a caption, and a list of references at the back."),
+    ("opml-an-outline.opml", "An outline three entries wide and two deep, with notes, one of two paragraphs, and an entry whose words hold tags and marks."),
+    ("ipynb-cells-of-every-kind.ipynb", "A notebook with text, code that gave a result, code that failed, a raw cell, and code that was never run."),
+    ("creole-marks-and-a-table.creole", "Creole's marks, a mark switched off, a line broken in two, a list inside a list, a table, text shown as typed, and links."),
+    ("t2t-marks-and-a-table.t2t", "txt2tags: the three lines that open every file, its marks, a list inside a list, a term, a table, text shown as typed, a comment and a link."),
+    ("twiki-marks-and-a-table.twiki", "TWiki's marks, a word kept from becoming a link, a numbered list inside a bulleted one, a term, a table, text shown as typed, and links."),
+    ("tiki-marks-and-a-table.tiki", "Tiki's marks, a list inside a list, a term, a table, marks switched off, and links."),
+    ("vimwiki-marks-and-a-table.vimwiki", "Vimwiki's marks, a checklist with a numbered list inside it, a term, a table, a block of code, links and tags."),
+    ("pod-a-module.pod", "The manual of a Perl module: code shown as typed, marks for code, a file name, slanted and bold, a mark written to be read as itself, links, a list of named items, and a comment."),
+]
+# One page, written out in each kind of marks. Every paragraph of it holds characters that mean
+# something in one format or another and here mean only themselves; a writer that does not guard
+# them makes headings, lists, tables and commands out of ordinary sentences. Each result is held
+# to its expected file, and is then read back: every word of the page must come back as written.
+PAGE = "page-full-of-marks.html"
+PAGE_WHY = "A page whose sentences are full of characters that are markup in some format and only letters here, with a table whose cells hold pipes and stars, lists three deep, a link whose words hold brackets, and a block shown as typed. Written as %s."
+WRITTEN = [("rst", "rst"), ("latex", "tex"), ("asciidoc", "adoc"), ("mediawiki", "mediawiki"), ("docbook", "dbk"), ("ipynb", "ipynb"), ("djot", "dj"), ("man", "man"), ("jats", "jats"), ("opml", "opml")]
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name in os.listdir(OUT):
@@ -339,6 +382,11 @@ def main():
                 info.compress_type = zipfile.ZIP_DEFLATED
                 z.writestr(info, body.encode("utf-8"))
         manifest.append({"file": f"{name}.docx", "expect": f"{name}.md", "why": why})
+    for name, why in MARKS:
+        assert os.path.exists(os.path.join(OUT, name)), name
+        manifest.append({"file": name, "expect": name.rsplit(".", 1)[0] + ".md", "why": why})
+    for to, ending in WRITTEN:
+        manifest.append({"file": PAGE, "expect": f"page-full-of-marks.to.{ending}", "why": PAGE_WHY % to, "to": to})
     with open(os.path.join(OUT, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
         f.write("\n")

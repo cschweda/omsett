@@ -1,0 +1,22 @@
+.TH CONVERT 1 "December 2026" "Omsett 1.0" "User Commands"
+.SH NAME
+convert \- change a file from one format to another
+.SH SYNOPSIS
+.B convert
+[\fB\-o\fR \fIFILE\fR]
+.I INPUT
+.SH OPTIONS
+.TP
+.BR \-o ", " \-\-output " " \fIFILE\fR
+Write the result to
+.IR FILE .
+.TP
+.B \-q
+Say nothing.
+.SH EXAMPLES
+.nf
+convert \-o out.pdf in.docx
+.fi
+.SH "SEE ALSO"
+.BR pandoc (1),
+.BR magick (1)

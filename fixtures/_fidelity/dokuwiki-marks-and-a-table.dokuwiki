@@ -1,0 +1,18 @@
+===== Notes =====
+
+A //slanted// word, a **bold** one, a __marked__ one, ''code'', and %%**not bold**%%.
+
+  * One
+    - One, first
+    - One, second
+  * Two
+
+^ Name ^ Count ^
+| Ada | 3 |
+| Both columns ||
+
+[[wiki:another_page|A page of the wiki]] and [[https://example.org|an outside page]]. ((A note at the foot.))
+
+<code python>
+print("shown")
+</code>

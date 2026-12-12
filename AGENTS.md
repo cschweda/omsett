@@ -42,7 +42,8 @@ These are invariants. A change that breaks one is wrong even if it works.
 5. **Detection by content, not name.** `packages/detect` reads magic bytes; the detected format
    wins over the extension. Two exceptions, both in `packages/detect/src/text.ts`: YAML, TOML,
    CSV and TSV are plain text that cannot always be told apart, so among those four the name
-   settles it; and Markdown, Fountain and plain text are any text at all, so only a name can
+   settles it; and Markdown, Fountain, plain text and writing in marks (`MARKS`: reStructuredText,
+   AsciiDoc, wiki text and the like) are any text at all, so only a name can
    say that a file is one of them (`.txt` is asked last, so that a `.txt` that is JSON or
    subtitles is that). A name never makes text of something that is not.
 6. **Nothing leaves the origin.** No request to another origin, ever; no request carrying file
@@ -233,6 +234,28 @@ build by `apps/web/scripts/write-headers.ts`.
   split is joined; a table's heading row, which Pandoc forgets, is marked from the RTF. RTF is
   written by Omsett's own writer (`markup/rtf-write.ts`), with real lists, which Pandoc's
   writer does not make. Plain text is read and written by Omsett's own code.
+- **Writing in marks is read and written by Pandoc, shut in** (`packages/engines/src/pandoc/text.ts`,
+  `index.ts`): reStructuredText, LaTeX, AsciiDoc, wiki text, DocBook, notebooks and the rest,
+  each by way of a page, so every one reaches every document format. `sandbox: true` always:
+  without it a document can ask for any file Pandoc can see. Before Pandoc reads one,
+  `prepareText` holds it to a megabyte, to UTF-8, and to a depth stated for its format, because
+  several of Pandoc's readers double their work with each level. After, the page goes through
+  `officeToHtml` like any other, and `mended` puts right what Pandoc gets wrong; add a mend
+  there with a fidelity trap, never a special case in a writer. A format is listed for writing
+  only when `page-full-of-marks.html` comes back from it word for word; Typst is not read at
+  all (its reader runs the document's code).
+- **A LaTeX document's own commands are followed only where that is known to end**
+  (`pandoc/latex.ts`). The definitions are worked through by length alone first; a command that
+  never ends or multiplies, or a way of defining that is not modelled there, and the document is
+  read with `latex-latex_macros` and says so. Do not let Pandoc follow commands unchecked: it
+  does not stop.
+- **Letters that look like marks are guarded by Omsett, not left to Pandoc's writers**
+  (`pandoc/guard.ts`): taken out of the page before Pandoc sees it, a stand-in from Unicode's
+  private range put in their place, and written back in the format's own way of saying "only a
+  letter". A new guard goes there with a sentence for it in `page-full-of-marks.html`. Nothing
+  in CI reads the result with the format's own tools, so when changing a guard also read the
+  written file with docutils (`rst2html5`), Asciidoctor and djot.js by hand: each must give back
+  every word of the page.
 - **A picture inside an office file is believed by its bytes, never its name**
   (`pictureAddress` in `docx-read.ts`). A part named `.png` that does not begin as a PNG is
   described, not carried. Every reader that carries pictures goes through it.
@@ -412,9 +435,10 @@ build by `apps/web/scripts/write-headers.ts`.
   picture is put in `images/` only if its bytes are the kind it says (`isA`). No route passes
   through Markdown, so nothing after it ever receives the ZIP. Tests that check Markdown open
   such a ZIP with `markdownOf` (`fixtures/markdown-zip.ts`), which also holds it to its shape.
-- **Data outputs must be recognisable without a name.** Markdown, Fountain and plain text are
-  the three formats that cannot be; the tests give their names, and only theirs. The tests identify every output from
-  its bytes alone, so what the data engine writes has to read unmistakably as its format.
+- **Data outputs must be recognisable without a name.** Markdown, Fountain, plain text and
+  writing in marks are the formats that cannot be (`KNOWN_BY_NAME` in `packages/detect`); the
+  tests give their names, and only theirs. The tests identify every other output from its bytes
+  alone, so what the data engine writes has to read unmistakably as its format.
 - **Never rely on a reader running out of stack to refuse a file.** How deep that is differs by
   browser and by operating system; WebKit on Linux read what every other browser refused. State
   the limit and check it (`limitDepth` in the markup engine).
@@ -478,11 +502,14 @@ build by `apps/web/scripts/write-headers.ts`.
   capability. If one engine for a pair kept it, what leaks would depend on the browser.
 - **Settings in the address bar are for tests and work on localhost only** (`testHook`).
 - **Trap files** (`fixtures/_traps/`, listed in `manifest.json`) run in both test suites. A new
-  failure mode gets a trap; add it in `fixtures/_tools/make-traps.py`.
+  failure mode gets a trap; add it in `fixtures/_tools/make-traps.py`. A new group of
+  traps needs a name in `apps/web/app/utils/trap-groups.ts`, or the pages leave it out; a test
+  says so.
 - **Every fix ships with a trap that reproduces it**, in the same change, and so does an odd but
   legitimate file the app should handle. One that could hurt or fool the app goes in `_traps`.
   One that converts without harm but comes out wrong goes in the fidelity traps
-  (`fixtures/_fidelity/`, made by `fixtures/_tools/make-fidelity.py`): ordinary documents built
+  (`fixtures/_fidelity/`, made by `fixtures/_tools/make-fidelity.py`; those in marks are written
+  by hand and listed there): ordinary documents built
   to lead a reader into the wrong Markdown, each held word for word to the `.md` beside it by
   `fixtures/fidelity.test.ts`, and read back by a CommonMark reader. After a deliberate change to
   the Markdown, `pnpm fidelity:update` rewrites the expected files; read the difference before

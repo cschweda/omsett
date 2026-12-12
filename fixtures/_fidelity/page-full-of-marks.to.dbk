@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE article>
+<article
+  xml:lang="en"
+  xmlns="http://docbook.org/ns/docbook" version="5.0"
+  xmlns:xlink="http://www.w3.org/1999/xlink" >
+  <info>
+    <title>Marks that are only letters</title>
+  </info>
+  <para>
+    None of these is markup: *stars*, _underscores_, `ticks`, [[double brackets]], {{braces}}, |pipes|, ~tildes~, ^carets^, #hash, =equals=, +plus+, -dash-, //slashes//, ''quotes'', @at@, %percent%, $dollars$, \backslash, &amp;ampersand, &lt;angle&gt;.
+  </para>
+  <para>
+    = Not a heading =
+  </para>
+  <para>
+    h1. Not a heading either
+  </para>
+  <para>
+    # Nor this, and * this is not a list, nor - this, nor 1. this.
+  </para>
+  <para>
+    .TH not a title line
+  </para>
+  <para>
+    | not | a | table |
+  </para>
+  <para>
+    .. not a comment, and :not-a-field: either, nor %a comment, nor \section{a command}.
+  </para>
+  <para>
+    - A dash first, in a paragraph that is not a list.
+  </para>
+  <para>
+    + A plus first.
+  </para>
+  <para>
+    * A star first.
+  </para>
+  <para>
+    1. A number first.
+  </para>
+  <para>
+    #. A hash and a dot first.
+  </para>
+  <para>
+    :field: A colon first.
+  </para>
+  <para>
+    ; A semicolon first.
+  </para>
+  <para>
+    &gt; An angle first, which is not a quotation.
+  </para>
+  <para>
+    &gt;&gt;&gt; three angles first
+  </para>
+  <para>
+    ---- four dashes first
+  </para>
+  <para>
+    === Three equals first
+  </para>
+  <para>
+    == Two equals first ==
+  </para>
+  <para>
+    ! A bang first.
+  </para>
+  <para>
+    {| a brace and a pipe first
+  </para>
+  <para>
+    || two pipes first, and !! two bangs, and || two more
+  </para>
+  <para>
+    __ two underscores first, and __TOC__ and ~~~~ four tildes and ISBN 0-306-40615-2.
+  </para>
+  <para>
+    [1] A number in brackets first, and a footnote mark[^1] and a citation [@key] that are neither.
+  </para>
+  <para>
+    // two slashes first
+  </para>
+  <para>
+    %% two per cent signs first
+  </para>
+  <para>
+    ``` three ticks first
+  </para>
+  <para>
+    NOTE: a word and a colon first.
+  </para>
+  <para>
+    Term:: two colons after a word, and include::other.adoc[] and image::x.png[] and {attribute} and &lt;&lt;anchor&gt;&gt; and (C) and -&gt; and =&gt;.
+  </para>
+  <para>
+    An ellipsis... and a dash -- between words, a longer --- one, 'single' quotes, &quot;double&quot; ones, a_b_c and 2^10 and H~2~O, (R) and (TM), a &lt;= b and a &lt;- b, and &amp;#126; which is five letters.
+  </para>
+  <section>
+    <title>A table whose cells hold marks</title>
+    <informaltable>
+      <tgroup cols="2">
+        <colspec align="left" />
+        <colspec align="left" />
+        <thead>
+          <row>
+            <entry>
+              Mark
+            </entry>
+            <entry>
+              Example
+            </entry>
+          </row>
+        </thead>
+        <tbody>
+          <row>
+            <entry>
+              A pipe
+            </entry>
+            <entry>
+              a | b
+            </entry>
+          </row>
+          <row>
+            <entry>
+              A star
+            </entry>
+            <entry>
+              2 * 3 * 4
+            </entry>
+          </row>
+          <row>
+            <entry>
+              Nothing
+            </entry>
+            <entry>
+            </entry>
+          </row>
+        </tbody>
+      </tgroup>
+    </informaltable>
+  </section>
+  <section>
+    <title>Lists inside lists</title>
+    <orderedlist spacing="compact">
+      <listitem>
+        <para>
+          First
+        </para>
+        <itemizedlist spacing="compact">
+          <listitem>
+            <para>
+              A point
+            </para>
+            <orderedlist spacing="compact">
+              <listitem>
+                <para>
+                  Its first step
+                </para>
+              </listitem>
+              <listitem>
+                <para>
+                  Its second
+                </para>
+              </listitem>
+            </orderedlist>
+          </listitem>
+          <listitem>
+            <para>
+              Another point
+            </para>
+          </listitem>
+        </itemizedlist>
+      </listitem>
+      <listitem>
+        <para>
+          Second, with <emphasis role="strong">bold <emphasis>and slanted</emphasis></emphasis> words and <literal>code with `ticks` and *stars*</literal>
+        </para>
+      </listitem>
+    </orderedlist>
+    <para>
+      A link whose words hold marks: <link xlink:href="https://example.org/a_b?c=1&amp;d=%5B2%5D">[see] the *page*</link>. Café 字幕 ñ — “quoted”.
+    </para>
+    <programlisting>
+shown as typed:  *not bold*  [[not a link]]
+  \not{a command}  &lt;not a tag&gt;
+</programlisting>
+    <blockquote>
+      <para>
+        A quotation
+      </para>
+      <para>
+        of two paragraphs.
+      </para>
+    </blockquote>
+  </section>
+</article>

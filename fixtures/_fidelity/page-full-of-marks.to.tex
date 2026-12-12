@@ -1,0 +1,197 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+  english,
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\ifLuaTeX
+\usepackage[bidi=basic,shorthands=off]{babel}
+\else
+\usepackage[bidi=default,shorthands=off]{babel}
+\fi
+\ifLuaTeX
+  \usepackage{selnolig} % disable illegal ligatures
+\fi
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  pdftitle={Marks that are only letters},
+  pdflang={en},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Marks that are only letters}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+None of these is markup: *stars*, \_underscores\_, \`{}ticks\`{}, {[}{[}double brackets{]}{]}, \{\{braces\}\}, \textbar pipes\textbar, \textasciitilde tildes\textasciitilde, \^{}carets\^{}, \#hash, =equals=, +plus+, -dash-, //slashes//, \textquotesingle\textquotesingle quotes\textquotesingle\textquotesingle, @at@, \%percent\%, \$dollars\$, \textbackslash backslash, \&ampersand, \textless angle\textgreater.
+
+= Not a heading =
+
+h1. Not a heading either
+
+\# Nor this, and * this is not a list, nor - this, nor 1. this.
+
+.TH not a title line
+
+\textbar{} not \textbar{} a \textbar{} table \textbar{}
+
+.. not a comment, and :not-a-field: either, nor \%a comment, nor \textbackslash section\{a command\}.
+
+- A dash first, in a paragraph that is not a list.
+
++ A plus first.
+
+* A star first.
+
+1. A number first.
+
+\#. A hash and a dot first.
+
+:field: A colon first.
+
+; A semicolon first.
+
+\textgreater{} An angle first, which is not a quotation.
+
+\textgreater\textgreater\textgreater{} three angles first
+
+-\/-\/-\/- four dashes first
+
+=== Three equals first
+
+== Two equals first ==
+
+! A bang first.
+
+\{\textbar{} a brace and a pipe first
+
+\textbar\textbar{} two pipes first, and !! two bangs, and \textbar\textbar{} two more
+
+\_\_ two underscores first, and \_\_TOC\_\_ and \textasciitilde\textasciitilde\textasciitilde\textasciitilde{} four tildes and ISBN 0-306-40615-2.
+
+{[}1{]} A number in brackets first, and a footnote mark{[}\^{}1{]} and a citation {[}@key{]} that are neither.
+
+// two slashes first
+
+\%\% two per cent signs first
+
+\`{}\`{}\`{} three ticks first
+
+NOTE: a word and a colon first.
+
+Term:: two colons after a word, and include::other.adoc{[}{]} and image::x.png{[}{]} and \{attribute\} and \textless\textless anchor\textgreater\textgreater{} and (C) and -\textgreater{} and =\textgreater.
+
+An ellipsis... and a dash -\/- between words, a longer -\/-\/- one, \textquotesingle single\textquotesingle{} quotes, "double" ones, a\_b\_c and 2\^{}10 and H\textasciitilde2\textasciitilde O, (R) and (TM), a \textless= b and a \textless- b, and \&\#126; which is five letters.
+
+\section{A table whose cells hold marks}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Mark & Example \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A pipe & a \textbar{} b \\
+A star & 2 * 3 * 4 \\
+Nothing & \\
+\end{longtable}
+}
+
+\section{Lists inside lists}
+
+\begin{enumerate}
+\tightlist
+\item
+  First
+
+  \begin{itemize}
+  \tightlist
+  \item
+    A point
+
+    \begin{enumerate}
+    \tightlist
+    \item
+      Its first step
+    \item
+      Its second
+    \end{enumerate}
+  \item
+    Another point
+  \end{itemize}
+\item
+  Second, with \textbf{bold \emph{and slanted}} words and \texttt{code\ with\ \textasciigrave{}ticks\textasciigrave{}\ and\ *stars*}
+\end{enumerate}
+
+A link whose words hold marks: \href{https://example.org/a_b?c=1&d=\%5B2\%5D}{{[}see{]} the *page*}. Café 字幕 ñ --- ``quoted''.
+
+\begin{verbatim}
+shown as typed:  *not bold*  [[not a link]]
+  \not{a command}  <not a tag>
+\end{verbatim}
+
+\begin{quote}
+A quotation
+
+of two paragraphs.
+\end{quote}
+
+\end{document}

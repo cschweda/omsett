@@ -1,0 +1,24 @@
+#title The First Chapter
+
+* Morning
+
+A *slanted* word, a **bold** one, a ***strong*** one, =code=, and <verbatim>*not slanted*</verbatim>.
+
+<quote>
+A quotation.
+</quote>
+
+ Term :: What it means.
+
+<verse>
+A line of verse,
+  and an indented one.
+</verse>
+
+A claim.[1]
+
+[1] Its source.
+
+<comment>
+Not part of the book.
+</comment>

@@ -41,7 +41,7 @@ async function convert(blob: Blob, name: string, from: Format, to: Format) {
 const tagsOf = (html: string) => html.match(/<[a-z][^>]*>/gi) ?? []
 
 /** A page a browser will open must hold nothing a browser will run. */
-function expectNoLiveScript(format: string, text: string) {
+async function expectNoLiveScript(format: string, text: string) {
   if (format === 'html') {
     for (const tag of tagsOf(text)) {
       expect(/^<(?:script|iframe|object|embed|form|base|link|meta http-equiv)/i.test(tag), tag).toBe(false)
@@ -50,8 +50,19 @@ function expectNoLiveScript(format: string, text: string) {
     }
   }
   if (format === 'md') {
-    // In Markdown a tag is live unless the "<" is escaped, and a link is live as written.
-    expect(/(?<!\\)<(?:script|iframe|object|embed)/i.test(text), 'an unescaped tag').toBe(false)
+    // In Markdown a tag is live unless the "<" is escaped, and a link is live as written. Shown
+    // as typed, in a block or a span of code, a tag is letters; whether it is, is for a
+    // CommonMark reader to say and not for a pattern, since code that is closed early by a mark
+    // of its own is no longer code. So the Markdown is read, and what the reader takes for
+    // HTML or for an address is what is checked.
+    const [{ unified }, parse, gfm] = await Promise.all([import('unified'), import('remark-parse'), import('remark-gfm')])
+    const pending: Array<{ type: string; value?: string; url?: string; children?: unknown[] }> = [unified().use(parse.default).use(gfm.default).parse(text)]
+    while (pending.length > 0) {
+      const node = pending.pop()!
+      if (node.type === 'html') expect(/<(?:script|iframe|object|embed)/i.test(node.value ?? ''), `a live tag: ${(node.value ?? '').slice(0, 80)}`).toBe(false)
+      if (node.type === 'link' || node.type === 'image' || node.type === 'definition') expect(/^\s*(?:java|vb)script:/i.test(node.url ?? ''), 'a link that is code').toBe(false)
+      pending.push(...((node.children ?? []) as typeof pending))
+    }
     expect(/\]\(\s*(?:java|vb)script:/i.test(text), 'a link that is code').toBe(false)
   }
 }
@@ -85,7 +96,7 @@ describe('code traps, to every format they can become', () => {
         // row of JSON Lines is JSON; one column of CSV is a list of words).
         const found = await detect(output.blob, registry.formats, output.name)
         expect(found.kind === 'known' && found.format.id, `the output is really ${to.name}`).toBe(to.id)
-        if (to.id === 'html' || to.id === 'md') expectNoLiveScript(to.id, await output.blob.text())
+        if (to.id === 'html' || to.id === 'md') await expectNoLiveScript(to.id, await output.blob.text())
       }, 60_000)
     }
   }

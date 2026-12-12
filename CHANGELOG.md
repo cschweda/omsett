@@ -38,6 +38,34 @@ pictures now come through to Markdown, the pictures in a folder beside it.
 
 ### Added
 
+- **Twenty-one more kinds of document: writing in marks.** reStructuredText, LaTeX, AsciiDoc,
+  Org, MediaWiki, DocBook, Jupyter notebooks, Textile, Djot, DokuWiki, Jira markup, Muse, manual
+  pages, JATS journal articles, OPML outlines, Creole, txt2tags, TWiki, Tiki, Vimwiki and POD
+  are read, and become Word, OpenDocument, PDF, EPUB, Markdown, HTML, RTF or each other. Ten of
+  them are written too: reStructuredText, LaTeX, AsciiDoc, MediaWiki, DocBook, Jupyter
+  notebooks, Djot, manual pages, JATS and OPML, from any document, PDF, book or table. Pandoc
+  does the reading and writing, fetched only when one of these is converted, shut off from
+  every file but the one it is given.
+- **What such a document leans on is said, not guessed.** A document that asks for another file
+  to be put into it is converted without it and says how many parts are missing; one made
+  wholly of other files is refused. A LaTeX document's own commands are followed, so their
+  words are kept; where a command is defined as itself, or multiplies without end, Omsett works
+  that out first and reads the document without them, and says so. LaTeX is read, never run.
+- **Letters that look like marks stay letters.** A sentence that begins with a dash, holds
+  double brackets or ends in two colons is ordinary writing in a Word document and a list, a
+  link or a term in wiki text. Omsett guards such letters itself before the page is written.
+  The reStructuredText, AsciiDoc and Djot it writes were read back by docutils, Asciidoctor and
+  djot.js, each word for word.
+- **Fidelity traps for all of them.** Twenty-eight documents written by hand in these formats,
+  each built round something its format does that a reader gets wrong, are held word for word
+  to the Markdown they must become; and one page full of letters that are marks in some format
+  is written in each of the ten and read back, every word of it. They found, and this change
+  fixes: sign names Pandoc's LaTeX reader reads as nothing (`\textbar`, `\texteuro` and thirty
+  more); notes at the foot that came out as links and a list; a journal article's list of
+  references left out; wiki links pointing at pages that are not there; boxes to tick lost
+  from Djot and Vimwiki; an AsciiDoc table's last row taken for a footer; and words above the
+  first heading left out of an outline.
+
 - **Fidelity traps.** Eighteen ordinary Word documents, each built around one habit of Word's
   that leads a reader into the wrong Markdown (lists whose definitions Word dropped, a heading
   with a line break in it, merged cells, a table in a table, text that looks like Markdown), each
@@ -94,6 +122,18 @@ pictures now come through to Markdown, the pictures in a folder beside it.
   every item.
 - Two traps: a footnote referred to ten thousand times, and moved, boxed and noted text that must
   not come across.
+
+### Known
+
+- Org, Textile, DokuWiki, Jira markup and Muse are read but not yet written: Pandoc's writers
+  for them let too many ordinary letters be read as marks, and the page of marks shows which.
+  Typst and FictionBook are not read yet: Pandoc's Typst reader runs the document's code, and
+  its FictionBook reader drops tables and lists without saying so.
+- AsciiDoc written by Omsett guards a mark by writing the letter's number (`&#42;` for a star).
+  It reads correctly everywhere and looks heavy in an editor.
+- A document in marks is read up to a megabyte. A few shapes of text (tens of thousands of
+  unclosed marks in Org or MediaWiki) take Pandoc longer than the time a conversion is given,
+  and are stopped there.
 
 ## 0.64.0
 
