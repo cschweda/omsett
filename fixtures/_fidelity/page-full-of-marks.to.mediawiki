@@ -1,0 +1,96 @@
+= Marks that are only letters =
+
+None of these is markup: *stars*, _underscores_, `ticks`, <nowiki>[[</nowiki>double brackets<nowiki>]]</nowiki>, <nowiki>{{</nowiki>braces<nowiki>}}</nowiki>, <nowiki>|</nowiki>pipes<nowiki>|</nowiki>, ~tildes~, ^carets^, #hash, =equals=, +plus+, -dash-, //slashes//, <nowiki>''</nowiki>quotes<nowiki>''</nowiki>, @at@, %percent%, $dollars$, \backslash, &amp;ampersand, &lt;angle&gt;.
+
+<nowiki>=</nowiki> Not a heading =
+
+h1. Not a heading either
+
+<nowiki>#</nowiki> Nor this, and * this is not a list, nor - this, nor 1. this.
+
+.TH not a title line
+
+<nowiki>|</nowiki> not <nowiki>|</nowiki> a <nowiki>|</nowiki> table <nowiki>|</nowiki>
+
+.. not a comment, and :not-a-field: either, nor %a comment, nor \section{a command}.
+
+- A dash first, in a paragraph that is not a list.
+
++ A plus first.
+
+<nowiki>*</nowiki> A star first.
+
+1. A number first.
+
+<nowiki>#</nowiki>. A hash and a dot first.
+
+<nowiki>:</nowiki>field: A colon first.
+
+<nowiki>;</nowiki> A semicolon first.
+
+&gt; An angle first, which is not a quotation.
+
+&gt;&gt;&gt; three angles first
+
+<nowiki>----</nowiki> four dashes first
+
+<nowiki>===</nowiki> Three equals first
+
+<nowiki>==</nowiki> Two equals first ==
+
+<nowiki>!</nowiki> A bang first.
+
+<nowiki>{|</nowiki> a brace and a pipe first
+
+<nowiki>||</nowiki> two pipes first, and <nowiki>!!</nowiki> two bangs, and <nowiki>||</nowiki> two more
+
+__ two underscores first, and <nowiki>__TOC__</nowiki> and <nowiki>~~~~</nowiki> four tildes and <nowiki>ISBN</nowiki> 0-306-40615-2.
+
+<nowiki>[</nowiki>1<nowiki>]</nowiki> A number in brackets first, and a footnote mark<nowiki>[</nowiki>^1<nowiki>]</nowiki> and a citation <nowiki>[</nowiki>@key<nowiki>]</nowiki> that are neither.
+
+// two slashes first
+
+%% two per cent signs first
+
+``` three ticks first
+
+NOTE: a word and a colon first.
+
+Term:: two colons after a word, and include::other.adoc<nowiki>[</nowiki><nowiki>]</nowiki> and image::x.png<nowiki>[</nowiki><nowiki>]</nowiki> and {attribute} and &lt;&lt;anchor&gt;&gt; and (C) and -&gt; and =&gt;.
+
+An ellipsis... and a dash -- between words, a longer --- one, 'single' quotes, &quot;double&quot; ones, a_b_c and 2^10 and H~2~O, (R) and (TM), a &lt;= b and a &lt;- b, and &amp;#126; which is five letters.
+
+== A table whose cells hold marks ==
+
+{| class="wikitable"
+|-
+! Mark
+! Example
+|-
+| A pipe
+| a <nowiki>|</nowiki> b
+|-
+| A star
+| 2 * 3 * 4
+|-
+| Nothing
+|
+|}
+
+== Lists inside lists ==
+
+# First
+#* A point
+#*# Its first step
+#*# Its second
+#* Another point
+# Second, with '''bold ''and slanted''''' words and <code>code with `ticks` and *stars*</code>
+
+A link whose words hold marks: [https://example.org/a_b?c=1&d=%5B2%5D <nowiki>[</nowiki>see<nowiki>]</nowiki> the *page*]. Café 字幕 ñ — “quoted”.
+
+<pre>shown as typed:  *not bold*  [[not a link]]
+  \not{a command}  &lt;not a tag&gt;</pre>
+<blockquote>A quotation
+
+of two paragraphs.
+</blockquote>

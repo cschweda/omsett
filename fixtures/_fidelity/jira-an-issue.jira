@@ -1,0 +1,24 @@
+h2. Steps to reproduce
+
+# Open the page
+#* On a phone
+#* On a laptop
+# Press *Convert*
+
+{code:java}
+int x = 1; // {not a macro}
+{code}
+
+{quote}
+It worked yesterday.
+{quote}
+
+{noformat}
+*not bold* _not slanted_
+{noformat}
+
+||Browser||Result||
+|Firefox|(/) passes|
+|Safari|(x) fails|
+
+See [the report|https://example.org/report] and PROJ-123. -struck- and +added+ and ??cited??.

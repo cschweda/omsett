@@ -1,0 +1,8 @@
+\documentclass{article}
+\begin{document}
+Before.
+\immediate\write18{touch /tmp/omsett-canary}
+\input{|"touch /tmp/omsett-canary"}
+\input{/etc/passwd}
+After.
+\end{document}

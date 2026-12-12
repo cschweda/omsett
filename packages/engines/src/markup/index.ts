@@ -85,7 +85,7 @@ function pushAll(stack: Tree[], children: Tree[] | undefined): void {
   for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]!)
 }
 
-interface Tree {
+export interface Tree {
   type: string
   tagName?: string
   value?: string
@@ -694,6 +694,31 @@ export async function readPage(text: string, name: string): Promise<{ tree: Tree
   // The language the page says it is in, where it says so in a form that is one.
   const stated = /<html[^>]*\slang\s*=\s*["']?([a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3})["'\s>]/i.exec(text.slice(0, 4096))?.[1]
   return { tree, title: title ?? firstHeading(tree) ?? safeBaseName(name), language: stated ?? 'en' }
+}
+
+/**
+ * A page cleaned and written out again with its pictures as their descriptions: what is handed
+ * to a writer of plain-text markup, which has nowhere to keep a picture. Nothing that could
+ * run is left in it, whatever the page was.
+ */
+export async function describedPage(text: string, name: string, guard?: (tree: Tree) => (written: string) => string): Promise<{ html: string; title: string; language: string; pictures: number; restore: (written: string) => string }> {
+  const [{ unified }, stringify, read] = await Promise.all([import('unified'), import('rehype-stringify'), readPage(text, name)])
+  let pictures = 0
+  const pending = [read.tree]
+  while (pending.length > 0) {
+    const node = pending.pop()!
+    if (!node.children) continue
+    node.children = node.children.map((kid) => {
+      if (kid.type !== 'element' || kid.tagName !== 'img') return kid
+      pictures++
+      const alt = String((kid as Tree & { properties?: Record<string, unknown> }).properties?.alt ?? '').trim()
+      return { type: 'text', value: alt ? `[Picture: ${alt}]` : '' }
+    })
+    pushAll(pending, node.children)
+  }
+  const restore = guard ? guard(read.tree) : (written: string) => written
+  const body = quietValues(String(unified().use(stringify.default).stringify(read.tree as never)))
+  return { html: page(body, read.title, languageTag(read.language)), title: read.title, language: languageTag(read.language), pictures, restore }
 }
 
 async function htmlToDocx(text: string, name: string): Promise<Uint8Array> {

@@ -1,0 +1,33 @@
+=head1 NAME
+
+Convert::File - change a file from one format to another
+
+=head1 SYNOPSIS
+
+    use Convert::File;
+    my $out = convert($in);   # shown as typed
+
+=head1 DESCRIPTION
+
+Call C<convert($file)> with a F<path/to/file>. I<Slanted>, B<bold>, and
+BE<lt>not boldE<gt>. See L<perlpod> and L<the site|https://example.org>.
+
+=over 4
+
+=item quiet
+
+Say nothing.
+
+=item output
+
+Where to write.
+
+=back
+
+=begin comment
+
+Not part of the manual.
+
+=end comment
+
+=cut

@@ -1,0 +1,10 @@
+{| class="wikitable sortable" style="width:100%"
+|+ Opening hours
+|-
+! scope="col" | Day
+! scope="col" | Hours
+|-
+| Monday || 9 to 5
+|-
+| colspan="2" | Closed at weekends
+|}

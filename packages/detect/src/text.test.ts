@@ -91,7 +91,7 @@ describe('telling text formats apart', () => {
   it('offers nothing when the name says the text is something else', () => {
     // A .txt is not offered as data: its name says it is text, and plain text it is.
     expect(sniff('id,name\n1,Ada\n', 'table.txt')).toBe('txt')
-    expect(sniff('title = "x"\n', 'readme.rst')).toBeNull()
+    expect(sniff('title = "x"\n', 'readme.nfo')).toBeNull()
     expect(sniff('name: Ada\n', 'photo.png')).toBeNull()
     // No ending at all is no claim.
     expect(sniff('name: Ada\n', 'Brewfile')).toBe('yaml')
@@ -170,5 +170,39 @@ describe('telling text formats apart', () => {
     expect(sniff('begin:vcard\nfn:Ada\nend:vcard\n')).toBe('vcf')
     expect(sniff('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n', 'x.csv')).toBe('ics')
     expect(sniff('BEGIN:VCARDS\n')).not.toBe('vcf')
+  })
+  it('knows writing in marks by its name, since such a file is any text at all', () => {
+    const names = { 'a.rst': 'rst', 'a.rest': 'rst', 'a.adoc': 'asciidoc', 'a.asciidoc': 'asciidoc', 'a.mediawiki': 'mediawiki', 'a.wiki': 'mediawiki', 'a.textile': 'textile', 'a.dj': 'djot', 'a.djot': 'djot', 'a.dokuwiki': 'dokuwiki', 'a.jira': 'jira', 'a.muse': 'muse', 'a.creole': 'creole', 'a.t2t': 't2t', 'a.twiki': 'twiki', 'a.tiki': 'tikiwiki', 'a.tikiwiki': 'tikiwiki', 'a.vimwiki': 'vimwiki', 'a.pod': 'pod', 'a.org': 'org', 'a.tex': 'latex', 'a.latex': 'latex', 'a.ltx': 'latex', 'a.man': 'man', 'a.roff': 'man' }
+    for (const [name, ext] of Object.entries(names)) expect(sniff('Some words, and nothing that says what they are.\n', name), name).toBe(ext)
+    // The name is asked only of text: a picture called notes.org is not Org.
+    expect(sniffText(new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13]), true, 'notes.org')).toBeNull()
+    // As with Markdown, such a name is believed of any text: writing in marks may begin with a brace.
+    expect(sniff('{"a": 1}', 'data.rst')).toBe('rst')
+    expect(sniff('{"a": 1}', 'data.md')).toBe('md')
+  })
+
+  it('knows LaTeX, a manual page and Org from how they begin, whatever the file is called', () => {
+    expect(sniff('\\documentclass[12pt]{article}\n\\begin{document}\nWords.\n\\end{document}\n')).toBe('latex')
+    expect(sniff('% a comment first\n\\documentclass{book}\n', 'notes.txt')).toBe('latex')
+    expect(sniff('.\\" a comment\n.TH CONVERT 1 "2026"\n.SH NAME\n')).toBe('man')
+    expect(sniff('#+TITLE: Plan\n\n* One\n')).toBe('org')
+    // Words about LaTeX are not LaTeX.
+    expect(sniff('A document begins with \\documentclass{article}.\n', 'about.txt')).toBe('txt')
+  })
+
+  it('knows DocBook, a journal article and an outline from their XML, and a notebook from its JSON', () => {
+    expect(sniff('<?xml version="1.0"?>\n<article xmlns="http://docbook.org/ns/docbook" version="5.0"><title>T</title></article>')).toBe('docbook')
+    expect(sniff('<!DOCTYPE book PUBLIC "-//OASIS//DTD DocBook XML V4.5//EN" "x.dtd">\n<book><title>T</title></book>')).toBe('docbook')
+    expect(sniff('<?xml version="1.0"?>\n<article dtd-version="1.2"><front/></article>')).toBe('jats')
+    expect(sniff('<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.2 20190208//EN" "JATS-archivearticle1.dtd">\n<article><front/></article>')).toBe('jats')
+    expect(sniff('<?xml version="1.0"?>\n<opml version="2.0"><head/><body/></opml>')).toBe('opml')
+    // XML that is none of them stays XML, unless its name says which it is.
+    expect(sniff('<article><p>Words</p></article>')).toBe('xml')
+    expect(sniff('<article><p>Words</p></article>', 'paper.jats')).toBe('jats')
+    expect(sniff('<chapter><title>T</title></chapter>', 'one.dbk')).toBe('docbook')
+    expect(sniff('{"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}')).toBe('ipynb')
+    expect(sniff('{"cells": [', 'cut-short.ipynb', false)).toBe('ipynb')
+    // JSON that mentions cells is JSON.
+    expect(sniff('{"cells": 3, "rows": 2}')).toBe('json')
   })
 })

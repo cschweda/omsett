@@ -1,0 +1,19 @@
+---++ Notes
+
+A _slanted_ word, a *bold* one, a __bold slanted__ one, =code=, and <nop>WikiWord left alone.
+
+   * One
+      1. One, first
+      1. One, second
+   * Two
+
+   $ Term: What it means.
+
+| *Name* | *Count* |
+| Ada | 3 |
+
+<verbatim>
+shown as typed *not bold*
+</verbatim>
+
+[[https://example.org][An outside page]] and AnotherPage.

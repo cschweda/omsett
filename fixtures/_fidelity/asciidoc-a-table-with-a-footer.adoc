@@ -1,0 +1,19 @@
+= Accounts
+
+.Income by quarter
+[options="header,footer"]
+|===
+|Quarter |Income
+|First |10
+|Second |12
+|Total |22
+|===
+
+A table with no footer keeps its last row as a row.
+
+[options="header"]
+|===
+|Name |Count
+|Ada |3
+|Grace |5
+|===

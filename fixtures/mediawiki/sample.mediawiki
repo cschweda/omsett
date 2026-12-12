@@ -1,0 +1,28 @@
+= What it does =
+
+'''Nothing leaves your device.''' It is ''free'' and open source; see [https://omsett.com omsett.com].
+
+== What it converts ==
+
+* Pictures
+* Data
+** JSON and CSV
+** Workbooks
+* Subtitles
+
+# Drop a file
+# Pick a format
+
+{| class="wikitable"
+! Format
+! Kind
+|-
+| PNG
+| Picture
+|-
+| JSON
+| Data
+|}
+
+<!-- A comment, which is not part of the page. -->
+Café 字幕, &amp; &lt;not a tag&gt;.

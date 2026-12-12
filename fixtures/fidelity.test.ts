@@ -21,11 +21,12 @@ const derived = deriveEdges(registry)
 const UPDATE = Boolean(process.env.OMSETT_UPDATE_FIDELITY)
 const at = (name: string) => new URL(`./_fidelity/${name}`, import.meta.url)
 
-/** The file converted to Markdown, step by step along the route the app would take. */
-async function toMarkdown(name: string): Promise<string> {
-  const from = name.split('.').pop()!
+/** The file converted, step by step along the route the app would take: to Markdown, unless the case says otherwise. */
+async function converted(name: string, to = 'md', as?: string): Promise<string> {
+  const ending = name.split('.').pop()!
+  const from = as ?? registry.formats.find((format) => format.extensions.includes(ending))!.id
   let outputs = [{ name, format: from, blob: new Blob([await readFile(at(name))]) }]
-  for (const edge of router.route(from, 'md')!.edges) {
+  for (const edge of router.route(from, to)!.edges) {
     const candidate = derived.edge(edge.from, edge.to)!.candidates.find((c) => c.engine in engines)!
     outputs = await engines[candidate.engine]!.convert({
       blob: outputs[0]!.blob,
@@ -37,7 +38,16 @@ async function toMarkdown(name: string): Promise<string> {
       onProgress: () => {},
     })
   }
-  return (await markdownOf(outputs[0]!, 'md')).blob.text()
+  return (await markdownOf(outputs[0]!, to)).blob.text()
+}
+
+/** The words of a page, in order, with nothing between them but single spaces: what a reader reads. */
+function wordsOf(html: string): string {
+  return (/<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1] ?? html)
+    .replace(/<[^>]*>/g, ' ')
+    .replaceAll('&#x26;', '&').replaceAll('&amp;', '&').replaceAll('&#x3C;', '<').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'")
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /** What a CommonMark reader with GitHub's tables and footnotes makes of the Markdown. */
@@ -54,23 +64,32 @@ async function shapeOf(markdown: string) {
 }
 
 describe('fidelity traps: documents built to come out wrong', () => {
-  it('every case has its expected Markdown, and every expected file a case', async () => {
+  it('every case has its expected file, and every expected file a case', async () => {
     const { readdir } = await import('node:fs/promises')
-    const files = (await readdir(at(''))).filter((name) => name.endsWith('.md'))
+    const sources = new Set(manifest.map((entry) => entry.file))
+    const files = (await readdir(at(''))).filter((name) => name !== 'manifest.json' && !name.startsWith('.') && !sources.has(name))
     if (!UPDATE) expect(files.sort()).toEqual(manifest.map((entry) => entry.expect).sort())
   })
 
-  for (const entry of manifest) {
-    it(`${entry.file}: ${entry.why}`, async () => {
-      const markdown = await toMarkdown(entry.file)
-      if (UPDATE) await writeFile(at(entry.expect), markdown)
+  for (const entry of manifest as Array<{ file: string; expect: string; why: string; to?: string }>) {
+    it(`${entry.file}${entry.to ? ` → ${entry.to}` : ''}: ${entry.why}`, async () => {
+      const written = await converted(entry.file, entry.to)
+      if (UPDATE) await writeFile(at(entry.expect), written)
       const expected = await readFile(at(entry.expect), 'utf8')
-      expect(markdown).toBe(expected)
+      expect(written).toBe(expected)
+      if (entry.to) {
+        // Written in marks, and read back by the reader of those marks: every word of the page
+        // comes back as it was written, in order, and none has become a mark.
+        const back = wordsOf(await converted(entry.expect, 'html', entry.to))
+        const source = wordsOf(await readFile(at(entry.file), 'utf8'))
+        expect(back).toBe(source)
+        return
+      }
       // Nothing an editor would show as a code where a person typed a character.
-      expect(markdown).not.toMatch(/&#x?[\da-f]+;/i)
+      expect(written).not.toMatch(/&#x?[\da-f]+;/i)
       // Read back, it has the shape it was written with: what a reader of the text sees as a
       // heading, a list item or a table row is one in the Markdown.
-      const shape = await shapeOf(markdown)
+      const shape = await shapeOf(written)
       expect(shape.heading, 'headings').toBe((expected.match(/^#{1,6} /gm) ?? []).length)
       expect(shape.tableRow, 'table rows').toBe((expected.match(/^\|.*\|$/gm) ?? []).length - shape.table)
     })

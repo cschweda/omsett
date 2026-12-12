@@ -29,7 +29,7 @@ Omsett is a free, open-source file converter. Every conversion runs in your brow
 <!-- facts:start -->
 <!-- Generated from the registry by `pnpm readme:facts`. Do not edit by hand. -->
 
-**89 formats, 395 conversions**, every one of them run in your browser, on your device, and tested against 843 files made on purpose to be broken, hostile or dishonest. How many tests there are today is on the site's [Trust](https://omsett.com/trust) page, counted at every build.
+**110 formats, 426 conversions**, every one of them run in your browser, on your device, and tested against 887 files made on purpose to be broken, hostile or dishonest. How many tests there are today is on the site's [Trust](https://omsett.com/trust) page, counted at every build.
 
 | Kind | Converts to and from | Reads only |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Omsett is a free, open-source file converter. Every conversion runs in your brow
 | Documents | DOCX, ODT, RTF | DOC |
 | Presentations | — | PPTX, PPT, ODP |
 | PDF | PDF | — |
-| Text and markup | Markdown, HTML, Plain text | — |
+| Text and markup | Markdown, HTML, Plain text, reStructuredText, LaTeX, AsciiDoc, MediaWiki, DocBook, Jupyter notebook, Djot, Man page, JATS, OPML | Org, Textile, DokuWiki, Jira markup, Muse, Creole, txt2tags, TWiki, Tiki, Vimwiki, POD |
 | Spreadsheets | XLSX | XLS, ODS |
 | Data | JSON, YAML, CSV, XML, TOML, JSON Lines, TSV, vCard, iCalendar | — |
 | Subtitles | SRT, WebVTT, ASS, SSA, TTML, LRC, SBV, SAMI, MicroDVD | — |

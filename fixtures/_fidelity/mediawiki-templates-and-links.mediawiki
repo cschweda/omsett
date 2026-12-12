@@ -1,0 +1,18 @@
+== History ==
+
+{{Infobox person|name=Ada|born=1815}}
+
+'''Ada''' wrote the first [[Computer program|program]]. See [[Charles Babbage]] and [https://example.org an outside page].<ref>A note at the foot.</ref>
+
+<nowiki>'''not bold''' and [[not a link]]</nowiki>
+
+; Engine
+: A machine that computes.
+
+* One
+*# One, first
+*# One, second
+* Two
+
+__TOC__
+[[Category:People]]

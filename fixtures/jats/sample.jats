@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.2 20190208//EN" "JATS-archivearticle1.dtd">
+<article xmlns:xlink="http://www.w3.org/1999/xlink" dtd-version="1.2" article-type="other" xml:lang="en-GB">
+<front>
+<article-meta>
+<title-group><article-title>About Omsett</article-title></title-group>
+<contrib-group><contrib contrib-type="author"><name><surname>SECRET-AUTHOR</surname></name></contrib></contrib-group>
+</article-meta>
+</front>
+<body>
+<sec>
+<title>What it does</title>
+<p><bold>Nothing leaves your device.</bold> It is <italic>free</italic> and open source; see <ext-link ext-link-type="uri" xlink:href="https://omsett.com">omsett.com</ext-link>.</p>
+<sec>
+<title>What it converts</title>
+<list list-type="bullet">
+<list-item><p>Pictures</p></list-item>
+<list-item><p>Data</p>
+<list list-type="bullet">
+<list-item><p>JSON and CSV</p></list-item>
+<list-item><p>Workbooks</p></list-item>
+</list>
+</list-item>
+<list-item><p>Subtitles</p></list-item>
+</list>
+<list list-type="order">
+<list-item><p>Drop a file</p></list-item>
+<list-item><p>Pick a format</p></list-item>
+</list>
+<table-wrap>
+<table>
+<thead><tr><th>Format</th><th>Kind</th></tr></thead>
+<tbody>
+<tr><td>PNG</td><td>Picture</td></tr>
+<tr><td>JSON</td><td>Data</td></tr>
+</tbody>
+</table>
+</table-wrap>
+<p>Café 字幕, &amp; &lt;not a tag&gt;.</p>
+</sec>
+</sec>
+</body>
+</article>

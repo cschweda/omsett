@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>About Omsett</title>
+    <ownerName>SECRET-AUTHOR</ownerName>
+  </head>
+  <body>
+    <outline text="What it does" _note="**Nothing leaves your device.** It is *free* and open source; see [omsett.com](https://omsett.com).">
+      <outline text="What it converts" _note="- Pictures&#10;- Data&#10;    - JSON and CSV&#10;    - Workbooks&#10;- Subtitles&#10;&#10;1. Drop a file&#10;2. Pick a format&#10;&#10;| Format | Kind |&#10;|---|---|&#10;| PNG | Picture |&#10;| JSON | Data |&#10;&#10;Café 字幕, &amp;amp; &amp;lt;not a tag&amp;gt;."/>
+    </outline>
+  </body>
+</opml>

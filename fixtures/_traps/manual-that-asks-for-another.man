@@ -1,0 +1,8 @@
+.TH TOOL 1
+.SH NAME
+tool \- does a thing
+.so /etc/passwd
+.sy touch /tmp/omsett-canary
+.pso touch /tmp/omsett-canary
+.SH SEE ALSO
+other(1)

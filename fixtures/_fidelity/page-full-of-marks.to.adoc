@@ -1,0 +1,94 @@
+= Marks that are only letters
+:lang: en
+
+None of these is markup: &#42;stars&#42;, &#95;underscores&#95;, &#96;ticks&#96;, &#91;&#91;double brackets&#93;&#93;, &#123;&#123;braces&#125;&#125;, &#124;pipes&#124;, &#126;tildes&#126;, &#94;carets&#94;, &#35;hash, =equals=, &#43;plus&#43;, -dash-, //slashes//, &#39;&#39;quotes&#39;&#39;, @at@, %percent%, $dollars$, &#92;backslash, &ampersand, ++<++angle++>++.
+
+&#61; Not a heading =
+
+h1. Not a heading either
+
+&#35; Nor this, and &#42; this is not a list, nor - this, nor 1. this.
+
+&#46;TH not a title line
+
+&#124; not &#124; a &#124; table &#124;
+
+&#46;. not a comment, and :not-a-field: either, nor %a comment, nor &#92;section&#123;a command&#125;.
+
+&#45; A dash first, in a paragraph that is not a list.
+
+&#43; A plus first.
+
+&#42; A star first.
+
+1&#46; A number first.
+
+&#35;. A hash and a dot first.
+
+&#58;field: A colon first.
+
+&#59; A semicolon first.
+
+&#62; An angle first, which is not a quotation.
+
+&#62;++>>++ three angles first
+
+&#45;&#45;&#45;- four dashes first
+
+&#61;== Three equals first
+
+&#61;= Two equals first ==
+
+&#33; A bang first.
+
+&#123;&#124; a brace and a pipe first
+
+&#124;&#124; two pipes first, and !! two bangs, and &#124;&#124; two more
+
+&#95;&#95; two underscores first, and &#95;&#95;TOC&#95;&#95; and &#126;&#126;&#126;&#126; four tildes and ISBN 0-306-40615-2.
+
+&#91;1&#93; A number in brackets first, and a footnote mark&#91;&#94;1&#93; and a citation &#91;@key&#93; that are neither.
+
+&#47;/ two slashes first
+
+%% two per cent signs first
+
+&#96;&#96;&#96; three ticks first
+
+NOTE&#58; a word and a colon first.
+
+Term&#58;: two colons after a word, and include&#58;:other.adoc&#91;&#93; and image&#58;:x.png&#91;&#93; and &#123;attribute&#125; and ++<<++anchor++>>++ and &#40;C) and &#45;++>++ and &#61;++>++.
+
+An ellipsis&#46;.. and a dash &#45;- between words, a longer &#45;&#45;- one, &#39;single&#39; quotes, "double" ones, a&#95;b&#95;c and 2&#94;10 and H&#126;2&#126;O, &#40;R) and &#40;TM), a ++<++&#61; b and a ++<++&#45; b, and &#38;&#35;126; which is five letters.
+
+== A table whose cells hold marks
+
+[cols=",",options="header",]
+|===
+|Mark |Example
+|A pipe |a &#124; b
+|A star |2 &#42; 3 &#42; 4
+|Nothing |
+|===
+
+== Lists inside lists
+
+. First
+* A point
+.. Its first step
+.. Its second
+* Another point
+. Second, with *bold _and slanted_* words and `code with &#96;ticks&#96; and &#42;stars&#42;`
+
+A link whose words hold marks: https://example.org/a_b?c=1&d=%5B2%5D[&#91;see&#93; the &#42;page&#42;]. Café 字幕 ñ — “quoted”.
+
+....
+shown as typed:  *not bold*  [[not a link]]
+  \not{a command}  <not a tag>
+....
+
+____
+A quotation
+
+of two paragraphs.
+____

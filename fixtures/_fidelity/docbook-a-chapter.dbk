@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<chapter xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" version="5.0">
+  <title>Installing</title>
+  <para>Run <command>install</command> with <option>--quiet</option>, then open <filename>/etc/app.conf</filename>.</para>
+  <warning><para>Back up first.</para></warning>
+  <note><title>Remember</title><para>It takes a minute.</para></note>
+  <variablelist>
+    <varlistentry><term>Port</term><listitem><para>Where it listens.</para></listitem></varlistentry>
+  </variablelist>
+  <programlisting language="sh">install --quiet &amp;&amp; echo done</programlisting>
+  <table>
+    <title>Versions</title>
+    <tgroup cols="2">
+      <thead><row><entry>Version</entry><entry>Year</entry></row></thead>
+      <tbody>
+        <row><entry>1.0</entry><entry>2025</entry></row>
+        <row><entry namest="c1" nameend="c2">Later ones are not listed</entry></row>
+      </tbody>
+    </tgroup>
+  </table>
+  <para>A claim.<footnote><para>Its source.</para></footnote> See <link xlink:href="https://example.org">the site</link>.</para>
+</chapter>

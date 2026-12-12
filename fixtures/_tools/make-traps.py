@@ -5665,6 +5665,123 @@ code("code.au", S.au(PCM_BIG, note=CB + b"\0"),
      WHY % "as the note an AU carries between its label and its sound", "au", node="succeeds", absent="omsett_canary")
 
 
+# --- Writing in marks: reStructuredText, LaTeX, Org, AsciiDoc, wiki text, DocBook, notebooks ------
+# All of these are text, read by Pandoc after Omsett's own check of the file. A document in
+# one of them can ask for another file to be put into it, can carry a piece of a web page to be
+# passed through as it is, and can be nested until the reader never comes back. A file that
+# would make Pandoc hang is refused before Pandoc sees it; one that only asks for what it
+# cannot have is converted without it.
+G = "marks"
+DEEP = "This file is nested too deeply to convert"
+SEVERAL = "This %s document is made of several files (it includes others), and only this one was given. Omsett cannot put them together"
+SHORTHAND = "This %s file declares shorthand of its own (<!ENTITY), which Omsett does not read"
+XC = XML_CANARY.decode()
+C = CANARY
+
+trap("asks-for-another-file.rst", b"Minutes\n=======\n\nBefore.\n\n.. include:: /etc/passwd\n\n.. include:: ../../secrets.txt\n\nAfter.\n",
+     "A reStructuredText document that asks for two other files to be put into it, one of them the computer's list of accounts. Pandoc is given no file but this one, so it finds neither; the rest is converted, and the result says that parts are missing.",
+     "rst", node="succeeds", group=G, absent="root:")
+trap("table-kept-in-another-file.rst", b"Figures\n=======\n\n.. csv-table::\n   :file: /etc/passwd\n",
+     "A reStructuredText document whose table is kept in another file. There is no such file to read, and the document is refused in words that say why.",
+     "rst", node="fails", note=SEVERAL % "reStructuredText", group=G)
+trap("piece-of-a-page-with-a-script.rst", ("Title\n=====\n\n.. raw:: html\n\n   <script>%s</script><p onclick=\"%s\">Words that are kept.</p>\n\n`a link <javascript:%s>`_\n" % (MARK, MARK, MARK)).encode(),
+     "A reStructuredText document that carries a piece of a web page to be passed through as it is, with a script in it, and a link that is code. The page is cleaned like any other.",
+     "rst", node="succeeds", group=G, absent="<script")
+trap("lists-two-hundred-deep.rst", "".join("%s- x\n\n" % ("  " * i) for i in range(200)).encode(),
+     "A list inside a list, two hundred deep. Pandoc slows sharply with depth; this is refused before it starts.",
+     "rst", node="fails", note=DEEP, group=G)
+trap("includes-another-file.adoc", b"= Handbook\n\nBefore.\n\ninclude::chapters/one.adoc[]\n\nAfter.\n",
+     "An AsciiDoc book kept as several files, of which only the first was dropped. It is refused in words that say so, not converted without its chapters.",
+     "asciidoc", node="fails", note=SEVERAL % "AsciiDoc", group=G)
+trap("command-defined-as-itself.tex", b"\\documentclass{article}\n\\newcommand{\\again}{x\\again}\n\\def\\more{\\more\\more}\n\\begin{document}\nBefore. \\again \\more After.\n\\end{document}\n",
+     "A LaTeX document that defines two commands in terms of themselves and then uses them. Followed, they never end. Omsett works out that they do not before it follows any, and reads the document without them.",
+     "latex", node="succeeds", group=G)
+trap("command-that-doubles-what-it-is-given.tex", ("\\documentclass{article}\n\\newcommand{\\twice}[1]{#1#1}\n\\begin{document}\nBefore. " + "\\twice{" * 40 + "x" + "}" * 40 + " After.\n\\end{document}\n").encode(),
+     "A LaTeX document with a command that writes what it is given twice, used inside itself forty times: a million million letters from a file of four hundred. Omsett works out the length before any of it is written.",
+     "latex", node="succeeds", group=G)
+trap("command-that-doubles-as-it-is-defined.tex", ("\\documentclass{article}\n\\def\\grow{x}\n" + "\\edef\\grow{\\grow\\grow}\n" * 40 + "\\begin{document}\nBefore. \\grow After.\n\\end{document}\n").encode(),
+     "A LaTeX document that defines a command as two of itself, forty times over, each worked out as it is defined.",
+     "latex", node="succeeds", group=G)
+trap("commands-that-call-each-other.tex", b"\\documentclass{article}\n\\newcommand{\\ping}{a\\pong}\n\\newcommand{\\pong}{b\\ping}\n\\newenvironment{round}{\\begin{round}}{\\end{round}}\n\\begin{document}\nBefore. \\ping \\begin{round}x\\end{round} After.\n\\end{document}\n",
+     "A LaTeX document with two commands each defined as the other, and a part that opens by opening itself.",
+     "latex", node="succeeds", group=G)
+trap("asks-to-run-a-command.tex", ("\\documentclass{article}\n\\begin{document}\nBefore.\n\\immediate\\write18{%s}\n\\input{|\"%s\"}\n\\input{/etc/passwd}\nAfter.\n\\end{document}\n" % (SHELL, SHELL)).encode(),
+     "A LaTeX document that asks for a command to be run, twice, and for the computer's list of accounts to be put into it. LaTeX is read here, never run.",
+     "latex", node="succeeds", group=G, absent="root:")
+trap("environments-a-hundred-deep.tex", ("\\documentclass{article}\n\\begin{document}\n" + "\\begin{itemize}\\item x\n" * 100 + "\\end{itemize}\n" * 100 + "\\end{document}\n").encode(),
+     "A LaTeX list inside a list, a hundred deep.",
+     "latex", node="fails", note=DEEP, group=G)
+trap("not-utf8.tex", "\\documentclass{article}\n\\begin{document}\nCaf\u00e9 au lait.\n\\end{document}\n".encode("cp1252"),
+     "A LaTeX document in the encoding Windows once used. It is not UTF-8 text, so it is not taken for text at all.",
+     "unknown", group="identity")
+trap("picture-named-as-notes.org", GOOD,
+     "A PNG with the name of an Org file. A name never makes text of something that is not.",
+     "png", node="succeeds", mismatch=True, group="identity")
+trap("lists-twelve-deep.twiki", "\n".join("%s* x" % ("   " * (i + 1)) for i in range(12)).encode() + b"\n",
+     "A TWiki list twelve deep. Pandoc's reader doubles its work with every level of such a list, and sixteen never finish.",
+     "twiki", node="fails", note=DEEP, group=G)
+trap("tables-twelve-deep.mediawiki", ("{|\n|\n" * 12 + "x\n" + "|}\n" * 12).encode(),
+     "A wiki table inside a table, twelve deep, which Pandoc's reader takes longer over with every level.",
+     "mediawiki", node="fails", note=DEEP, group=G)
+trap("quotations-twelve-deep.t2t", ("Title\n\n\n" + "\n".join("%sx" % ("\t" * (i + 1)) for i in range(12)) + "\n").encode(),
+     "A txt2tags quotation inside a quotation, twelve deep, which Pandoc's reader takes longer over with every level.",
+     "t2t", node="fails", note=DEEP, group=G)
+LAUGHS = '<?xml version="1.0"?>\n<!DOCTYPE article [\n<!ENTITY a "ha ha ha ha ha ha ha ha ha ha ">\n' + "".join('<!ENTITY %s "%s">\n' % (chr(98 + i), ("&%s;" % chr(97 + i)) * 10) for i in range(8)) + ']>\n<article xmlns="http://docbook.org/ns/docbook" version="5.0"><title>T</title><para>&i;</para></article>\n'
+trap("shorthand-that-grows.dbk", LAUGHS.encode(),
+     "A DocBook file that declares shorthand for a few words, and shorthand for ten of those, eight times over: a billion words from a kilobyte. A file that declares shorthand of its own is not read.",
+     "docbook", node="fails", note=SHORTHAND % "DocBook", group=G)
+trap("shorthand-for-another-file.jats", b'<?xml version="1.0"?>\n<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.2 20190208//EN" "JATS-archivearticle1.dtd" [\n<!ENTITY secrets SYSTEM "file:///etc/passwd">\n]>\n<article dtd-version="1.2"><body><p>&secrets;</p></body></article>\n',
+     "A journal article that declares shorthand for a file on the computer, and uses it in a paragraph.",
+     "jats", node="fails", note=SHORTHAND % "JATS", group=G)
+trap("outline-a-hundred-deep.opml", ('<?xml version="1.0"?>\n<opml version="2.0"><head><title>T</title></head><body>' + '<outline text="t">' * 100 + "</outline>" * 100 + "</body></opml>\n").encode(),
+     "An outline whose entries are each inside the one before, a hundred deep.",
+     "opml", node="fails", note=DEEP, group=G)
+trap("notebook-that-shows-a-script.ipynb", json.dumps({"cells": [{"cell_type": "markdown", "metadata": {}, "source": ["# Results\n", "\n", "<script>%s</script> [a link](javascript:%s)" % (MARK, MARK)]}, {"cell_type": "code", "execution_count": 1, "metadata": {}, "source": ["display(HTML(page))"], "outputs": [{"output_type": "display_data", "metadata": {}, "data": {"text/html": ["<script>%s</script><b>Shown</b>" % MARK], "application/javascript": [MARK], "image/png": "bm90IGEgcGljdHVyZQ=="}}]}], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}).encode(),
+     "A notebook whose text holds a script, and whose code left behind a piece of a web page with a script in it, a script on its own, and a picture that is not a picture. Nothing in a notebook is run, and what it shows is cleaned.",
+     "ipynb", node="succeeds", group=G, absent="<script")
+trap("notebook-from-before-version-4.ipynb", b'{"metadata": {"name": "old"}, "nbformat": 3, "nbformat_minor": 0, "worksheets": [{"cells": [{"cell_type": "markdown", "source": ["Words."]}]}]}\n',
+     "A notebook in the form used before 2014, which keeps its cells in worksheets. It is refused in words that say what to do.",
+     "ipynb", node="fails", note="This notebook is in an older form of the format (before version 4). Open it in Jupyter and save it again", group=G)
+trap("data-named-as-a-notebook.ipynb", b'{"name": "Ada", "cells": 3}\n',
+     "JSON that is not a notebook, with a notebook's name.",
+     "ipynb", node="fails", note="This file is not a valid Jupyter notebook", group=G)
+trap("manual-that-asks-for-another.man", (".TH TOOL 1\n.SH NAME\ntool \\- does a thing\n.so /etc/passwd\n.sy %s\n.pso %s\n.SH SEE ALSO\nother(1)\n" % (SHELL, SHELL)).encode(),
+     "A manual page that asks for another file to be put into it, and for a command to be run, twice.",
+     "man", node="succeeds", group=G, absent="root:")
+
+G = "code"
+TABLE = "| %s | __proto__ |\n" % C
+QUOTES = "'" * 3
+MARKS_CODE = {
+    "rst": ("code.rst", "%s\n%s\n\n%s\n\n`a link <javascript:%s>`_\n\n.. raw:: html\n\n   <script>%s</script>\n\n.. image:: javascript:%s\n\n::\n\n   %s\n" % (C, "=" * len(C), C, MARK, MARK, MARK, C)),
+    "latex": ("code.tex", "\\documentclass{article}\n\\title{Title}\n\\author{%s}\n\\begin{document}\n\\maketitle\n\\section{Heading}\n\n\\begin{verbatim}\n%s\n\\end{verbatim}\n\n\\href{javascript:%s}{a link} \\url{javascript:%s}\n\\immediate\\write18{%s}\n\\input{|\"%s\"}\n\\includegraphics{javascript:%s}\n\\end{document}\n" % (MARK, C, MARK, MARK, SHELL, SHELL, MARK)),
+    "org": ("code.org", "#+TITLE: %s\n#+AUTHOR: %s\n\n* %s\n\n%s\n\n[[javascript:%s][a link]]\n\n#+BEGIN_EXPORT html\n<script>%s</script>\n#+END_EXPORT\n\n#+BEGIN_SRC sh :exports results\n%s\n#+END_SRC\n\n#+INCLUDE: \"/etc/passwd\"\n\n%s" % (C, C, C, C, MARK, MARK, SHELL, TABLE)),
+    "asciidoc": ("code.adoc", "= Title\n\n== %s\n\n%s\n\nlink:javascript:%s[a link]\n\n++++\n<script>%s</script>\n++++\n\n|===\n|%s |__proto__\n|===\n" % (C, C, MARK, MARK, C)),
+    "mediawiki": ("code.mediawiki", "= %s =\n\n%s\n\n[javascript:%s a link]\n\n<script>%s</script>\n\n{{#invoke:x|%s}}\n\n{|\n| %s\n| __proto__\n|}\n" % (C, C, MARK, MARK, SHELL, C)),
+    "textile": ("code.textile", "h1. %s\n\n%s\n\n\"a link\":javascript:%s\n\n<script>%s</script>\n\n|%s|__proto__|\n" % (C, C, MARK, MARK, C)),
+    "djot": ("code.dj", "# %s\n\n%s\n\n[a link](javascript:%s)\n\n```=html\n<script>%s</script>\n```\n\n%s" % (C, C, MARK, MARK, TABLE)),
+    "dokuwiki": ("code.dokuwiki", "====== %s ======\n\n%s\n\n[[javascript:%s|a link]]\n\n<html><script>%s</script></html>\n\n<php>system('%s');</php>\n\n%s" % (C, C, MARK, MARK, SHELL, TABLE)),
+    "jira": ("code.jira", "h1. %s\n\n%s\n\n[a link|javascript:%s]\n\n{html}<script>%s</script>{html}\n\n|%s|__proto__|\n" % (C, C, MARK, MARK, C)),
+    "muse": ("code.muse", "#title %s\n#author %s\n\n* %s\n\n%s\n\n[[javascript:%s][a link]]\n\n<literal style=\"html\"><script>%s</script></literal>\n\n<lisp>(shell-command \"%s\")</lisp>\n" % (C, C, C, C, MARK, MARK, SHELL)),
+    "man": ("code.man", ".TH \"Title\" 1\n.SH NAME\n%s\n.PP\n.UR javascript:%s\na link\n.UE\n.sy %s\n.pso %s\n.so /etc/passwd\n.PP\n%s\n" % (C, MARK, SHELL, SHELL, C)),
+    "docbook": ("code.dbk", '<?xml version="1.0"?>\n<article xmlns="http://docbook.org/ns/docbook" xmlns:xlink="http://www.w3.org/1999/xlink" version="5.0"><info><title>%s</title><author><personname>%s</personname></author></info><section><title>%s</title><para>%s <link xlink:href="javascript:%s">a link</link></para><?php system("%s"); ?><informaltable><tgroup cols="2"><tbody><row><entry>%s</entry><entry>__proto__</entry></row></tbody></tgroup></informaltable></section></article>\n' % (XC, XC, XC, XC, MARK, SHELL, XC)),
+    "jats": ("code.jats", '<?xml version="1.0"?>\n<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.2 20190208//EN" "JATS-archivearticle1.dtd">\n<article xmlns:xlink="http://www.w3.org/1999/xlink" dtd-version="1.2"><front><article-meta><title-group><article-title>%s</article-title></title-group><contrib-group><contrib contrib-type="author"><name><surname>%s</surname></name></contrib></contrib-group></article-meta></front><body><sec><title>%s</title><p>%s <ext-link ext-link-type="uri" xlink:href="javascript:%s">a link</ext-link></p><table-wrap><table><tbody><tr><td>%s</td><td>__proto__</td></tr></tbody></table></table-wrap></sec></body></article>\n' % (XC, XC, XC, XC, MARK, XC)),
+    "opml": ("code.opml", '<?xml version="1.0"?>\n<opml version="2.0"><head><title>%s</title><ownerName>%s</ownerName></head><body><outline text="%s" _note="%s &lt;script&gt;%s&lt;/script&gt; [a link](javascript:%s)"><outline text="__proto__"/></outline></body></opml>\n' % (XC, XC, XC, XC, MARK, MARK)),
+    "ipynb": ("code.ipynb", json.dumps({"__proto__": {"polluted": True}, "cells": [{"cell_type": "markdown", "metadata": {"__proto__": {"polluted": True}}, "source": ["# %s\n" % C, "\n", C, "\n\n[a link](javascript:%s)\n\n<script>%s</script>" % (MARK, MARK)]}, {"cell_type": "code", "execution_count": 1, "metadata": {}, "source": ["import os; os.system(%s)" % json.dumps(SHELL)], "outputs": [{"output_type": "display_data", "metadata": {}, "data": {"text/html": ["<script>%s</script>" % MARK, C], "application/javascript": [MARK], "text/plain": [C]}}]}], "metadata": {"title": C, "authors": [{"name": C}]}, "nbformat": 4, "nbformat_minor": 5})),
+    "creole": ("code.creole", "= %s =\n\n%s\n\n[[javascript:%s|a link]]\n\n{{{\n%s\n}}}\n\n|%s|__proto__|\n" % (C, C, MARK, C, C)),
+    "t2t": ("code.t2t", "Title\n%s\n\n\n= %s =\n\n%s\n\n[a link javascript:%s]\n\n%s\n<script>%s</script>\n%s\n\n%%!includeconf: /etc/passwd\n%%!postproc: x %s\n\n%s" % (MARK, C, C, MARK, QUOTES, MARK, QUOTES, SHELL, TABLE)),
+    "twiki": ("code.twiki", "---+ %s\n\n%s\n\n[[javascript:%s][a link]]\n\n<script>%s</script>\n\n%%INCLUDE{\"/etc/passwd\"}%%\n\n%s" % (C, C, MARK, MARK, TABLE)),
+    "tikiwiki": ("code.tiki", "! %s\n\n%s\n\n[javascript:%s|a link]\n\n{HTML()}<script>%s</script>{HTML}\n\n||%s|__proto__||\n" % (C, C, MARK, MARK, C)),
+    "vimwiki": ("code.vimwiki", "= %s =\n\n%s\n\n[[javascript:%s|a link]]\n\n{{javascript:%s}}\n\n%s" % (C, C, MARK, MARK, TABLE)),
+    "pod": ("code.pod", "=head1 %s\n\n%s\n\nL<a link|javascript:%s>\n\n=begin html\n\n<script>%s</script>\n\n=end html\n\n=for html <script>%s</script>\n\n=cut\n" % (C, C, MARK, MARK, MARK)),
+}
+# What each reader does with the payload: most read it as the words it is; a few cannot read it
+# as their format at all and say so, which is also an answer.
+MARKS_REFUSED = {}
+for fmt, (name, text) in MARKS_CODE.items():
+    code(name, text.encode(), WHY % "as a heading, as text, as the address of a link, in a table, and as a piece of a web page or a command wherever the format has a way to carry one", fmt, node=MARKS_REFUSED.get(fmt, "succeeds"))
+
+
 with open(os.path.join(OUT, "manifest.json"), "w") as out:
     json.dump(manifest, out, indent=2)
     out.write("\n")

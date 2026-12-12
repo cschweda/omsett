@@ -1,0 +1,20 @@
+h1. What it does
+
+*Nothing leaves your device.* It is _free_ and open source; see [omsett.com|https://omsett.com].
+
+h2. What it converts
+
+* Pictures
+* Data
+** JSON and CSV
+** Workbooks
+* Subtitles
+
+# Drop a file
+# Pick a format
+
+||Format||Kind||
+|PNG|Picture|
+|JSON|Data|
+
+Café 字幕, & <not a tag>.

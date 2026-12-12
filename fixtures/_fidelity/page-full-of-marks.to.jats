@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.2 20190208//EN"
+                  "JATS-archivearticle1.dtd">
+<article xmlns:mml="http://www.w3.org/1998/Math/MathML" xmlns:xlink="http://www.w3.org/1999/xlink" dtd-version="1.2" article-type="other">
+<front>
+<journal-meta>
+<journal-id></journal-id>
+<journal-title-group>
+</journal-title-group>
+<issn></issn>
+<publisher>
+<publisher-name></publisher-name>
+</publisher>
+</journal-meta>
+<article-meta>
+<title-group>
+<article-title>Marks that are only letters</article-title>
+</title-group>
+<permissions>
+</permissions>
+</article-meta>
+</front>
+<body>
+<p>None of these is markup: *stars*, _underscores_, `ticks`, [[double brackets]], {{braces}}, |pipes|, ~tildes~, ^carets^, #hash, =equals=, +plus+, -dash-, //slashes//, ''quotes'', @at@, %percent%, $dollars$, \backslash, &amp;ampersand, &lt;angle&gt;.</p>
+<p>= Not a heading =</p>
+<p>h1. Not a heading either</p>
+<p># Nor this, and * this is not a list, nor - this, nor 1. this.</p>
+<p>.TH not a title line</p>
+<p>| not | a | table |</p>
+<p>.. not a comment, and :not-a-field: either, nor %a comment, nor \section{a command}.</p>
+<p>- A dash first, in a paragraph that is not a list.</p>
+<p>+ A plus first.</p>
+<p>* A star first.</p>
+<p>1. A number first.</p>
+<p>#. A hash and a dot first.</p>
+<p>:field: A colon first.</p>
+<p>; A semicolon first.</p>
+<p>&gt; An angle first, which is not a quotation.</p>
+<p>&gt;&gt;&gt; three angles first</p>
+<p>---- four dashes first</p>
+<p>=== Three equals first</p>
+<p>== Two equals first ==</p>
+<p>! A bang first.</p>
+<p>{| a brace and a pipe first</p>
+<p>|| two pipes first, and !! two bangs, and || two more</p>
+<p>__ two underscores first, and __TOC__ and ~~~~ four tildes and ISBN 0-306-40615-2.</p>
+<p>[1] A number in brackets first, and a footnote mark[^1] and a citation [@key] that are neither.</p>
+<p>// two slashes first</p>
+<p>%% two per cent signs first</p>
+<p>``` three ticks first</p>
+<p>NOTE: a word and a colon first.</p>
+<p>Term:: two colons after a word, and include::other.adoc[] and image::x.png[] and {attribute} and &lt;&lt;anchor&gt;&gt; and (C) and -&gt; and =&gt;.</p>
+<p>An ellipsis... and a dash -- between words, a longer --- one, 'single' quotes, &quot;double&quot; ones, a_b_c and 2^10 and H~2~O, (R) and (TM), a &lt;= b and a &lt;- b, and &amp;#126; which is five letters.</p>
+<sec>
+  <title>A table whose cells hold marks</title>
+  <table-wrap>
+    <table>
+      <thead>
+        <tr>
+          <th>Mark</th>
+          <th>Example</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>A pipe</td>
+          <td>a | b</td>
+        </tr>
+        <tr>
+          <td>A star</td>
+          <td>2 * 3 * 4</td>
+        </tr>
+        <tr>
+          <td>Nothing</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </table-wrap>
+</sec>
+<sec>
+  <title>Lists inside lists</title>
+  <list list-type="order">
+    <list-item>
+      <p>First</p>
+      <list list-type="bullet">
+        <list-item>
+          <p>A point</p>
+          <list list-type="order">
+            <list-item>
+              <p>Its first step</p>
+            </list-item>
+            <list-item>
+              <p>Its second</p>
+            </list-item>
+          </list>
+        </list-item>
+        <list-item>
+          <p>Another point</p>
+        </list-item>
+      </list>
+    </list-item>
+    <list-item>
+      <p>Second, with <bold>bold <italic>and slanted</italic></bold> words and <monospace>code with `ticks` and *stars*</monospace></p>
+    </list-item>
+  </list>
+  <p>A link whose words hold marks: <ext-link ext-link-type="uri" xlink:href="https://example.org/a_b?c=1&amp;d=%5B2%5D">[see] the *page*</ext-link>. Café 字幕 ñ — “quoted”.</p>
+  <preformat>shown as typed:  *not bold*  [[not a link]]
+  \not{a command}  &lt;not a tag&gt;</preformat>
+  <disp-quote>
+    <p>A quotation</p>
+    <p>of two paragraphs.</p>
+  </disp-quote>
+</sec>
+</body>
+<back>
+</back>
+</article>

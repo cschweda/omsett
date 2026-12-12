@@ -1,0 +1,52 @@
+=encoding UTF-8
+
+=head1 What it does
+
+B<Nothing leaves your device.> It is I<free> and open source; see
+L<omsett.com|https://omsett.com>.
+
+=head2 What it converts
+
+=over
+
+=item *
+
+Pictures
+
+=item *
+
+Data
+
+=over
+
+=item *
+
+JSON and CSV
+
+=item *
+
+Workbooks
+
+=back
+
+=item *
+
+Subtitles
+
+=back
+
+=over
+
+=item 1.
+
+Drop a file
+
+=item 2.
+
+Pick a format
+
+=back
+
+Café 字幕, & E<lt>not a tagE<gt>.
+
+=cut

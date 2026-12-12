@@ -3,7 +3,7 @@
 // detection, the size guard, and libvips in Node. e2e/traps.spec.ts does the same in browsers.
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { detect, MAX_PIXELS, nameDisagrees, sizeProblem } from '@omsett/detect'
+import { detect, KNOWN_BY_NAME, MAX_PIXELS, nameDisagrees, sizeProblem } from '@omsett/detect'
 import { describeFile } from '@omsett/engines'
 import { createNodeEngines } from '@omsett/engines/node'
 import { createRouter, deriveEdges, formatById, registry, switches, type Format } from '@omsett/registry'
@@ -150,7 +150,7 @@ describe('trap files', () => {
         const outputs = await convert(file, file.name, from, to)
         expect(outputs).toHaveLength(1)
         // Markdown and Fountain are known by name alone, so for those two the name is given.
-        const after = await detect(outputs[0]!.blob, registry.formats, ['md', 'fountain'].includes(to.id) ? outputs[0]!.name : undefined)
+        const after = await detect(outputs[0]!.blob, registry.formats, KNOWN_BY_NAME.has(to.id) ? outputs[0]!.name : undefined)
         expect(after.kind === 'known' && after.format.id, `output is really ${to.name}`).toBe(to.id)
         expect(after.kind === 'known' && after.dimensions, 'output keeps the declared size').toEqual(
           found.dimensions,

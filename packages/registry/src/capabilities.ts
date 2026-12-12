@@ -70,6 +70,9 @@ const DATA_WRITES: WriteSpec[] = DATA.map((format) => ({ format, lossy: false, d
 // Subtitles are read into lines of text with a start and an end, and written from those. How
 // the text looked has nowhere to live in between.
 const SUBTITLES = ['srt', 'vtt', 'ass', 'ssa', 'ttml', 'lrc', 'sbv', 'smi', 'microdvd']
+// What Pandoc reads and writes as text with marks in it; the rest it reads only.
+const PANDOC_WRITTEN = ['rst', 'latex', 'asciidoc', 'mediawiki', 'docbook', 'ipynb', 'djot', 'man', 'jats', 'opml']
+const PANDOC_READ = [...PANDOC_WRITTEN, 'org', 'textile', 'dokuwiki', 'jira', 'muse', 'creole', 't2t', 'twiki', 'tikiwiki', 'vimwiki', 'pod']
 const SUBTITLE_WRITES: WriteSpec[] = SUBTITLES.map((format) => ({ format, lossy: false, drops: ['styling'] }))
 
 const TABLES = ['csv', 'tsv', 'xlsx']
@@ -232,6 +235,10 @@ export const capabilities: Capability[] = [
   // with real lists and headings, which Pandoc's writer does not make.
   { engine: 'pandoc', tier: 'browser', reads: ['rtf'], writes: [{ format: 'html', lossy: false }], priority: 30 },
   { engine: 'markup', tier: 'browser', reads: ['html'], writes: [{ format: 'rtf', lossy: false }], priority: 20 },
+  // Writing in marks of other kinds is read to a page by Pandoc, and written from one. Where
+  // a file does not say what language it is in, the page is given the one chosen.
+  { engine: 'pandoc', tier: 'browser', reads: PANDOC_READ, writes: [{ format: 'html', lossy: false, defaultOptions: { language: 'en' } }], priority: 30 },
+  { engine: 'pandoc', tier: 'browser', reads: ['html'], writes: PANDOC_WRITTEN.map((format) => ({ format, lossy: false })), priority: 30 },
   // Plain text is read as paragraphs and written as lines, by Omsett's own code.
   { engine: 'markup', tier: 'browser', reads: ['txt'], writes: [{ format: 'html', lossy: false, defaultOptions: { language: 'en' } }], priority: 20 },
   { engine: 'markup', tier: 'browser', reads: ['html'], writes: [{ format: 'txt', lossy: false }], priority: 20 },

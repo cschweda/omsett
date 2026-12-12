@@ -1,0 +1,7 @@
+\documentclass{article}
+\newcommand{\ping}{a\pong}
+\newcommand{\pong}{b\ping}
+\newenvironment{round}{\begin{round}}{\end{round}}
+\begin{document}
+Before. \ping \begin{round}x\end{round} After.
+\end{document}

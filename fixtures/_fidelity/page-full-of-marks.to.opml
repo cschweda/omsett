@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title></title>
+    <dateModified></dateModified>
+    <ownerName></ownerName>
+  </head>
+  <body>
+<outline text="Marks that are only letters" _note="None of these is markup: \*stars\*, \_underscores\_, \`ticks\`, \[\[double brackets\]\], {{braces}}, \|pipes\|, \~tildes\~, \^carets\^, #hash, =equals=, +plus+, -dash-, //slashes//, \'\'quotes\'\', \@at@, %percent%, \$dollars\$, \\backslash, &amp;ampersand, \&lt;angle\&gt;.&#10;&#10;= Not a heading =&#10;&#10;h1. Not a heading either&#10;&#10;\# Nor this, and \* this is not a list, nor - this, nor 1. this.&#10;&#10;.TH not a title line&#10;&#10;\| not \| a \| table \|&#10;&#10;.. not a comment, and :not-a-field: either, nor %a comment, nor \\section{a command}.&#10;&#10;\- A dash first, in a paragraph that is not a list.&#10;&#10;\+ A plus first.&#10;&#10;\* A star first.&#10;&#10;1\. A number first.&#10;&#10;#\. A hash and a dot first.&#10;&#10;:field: A colon first.&#10;&#10;; A semicolon first.&#10;&#10;\&gt; An angle first, which is not a quotation.&#10;&#10;\&gt;\&gt;\&gt; three angles first&#10;&#10;\-\-\-- four dashes first&#10;&#10;=== Three equals first&#10;&#10;== Two equals first ==&#10;&#10;! A bang first.&#10;&#10;{\| a brace and a pipe first&#10;&#10;\|\| two pipes first, and !! two bangs, and \|\| two more&#10;&#10;\_\_ two underscores first, and \_\_TOC\_\_ and \~\~\~\~ four tildes and ISBN 0-306-40615-2.&#10;&#10;\[1\] A number in brackets first, and a footnote mark\[\^1\] and a citation \[@key\] that are neither.&#10;&#10;// two slashes first&#10;&#10;%% two per cent signs first&#10;&#10;\`\`\` three ticks first&#10;&#10;NOTE: a word and a colon first.&#10;&#10;Term:: two colons after a word, and include::other.adoc\[\] and image::x.png\[\] and {attribute} and \&lt;\&lt;anchor\&gt;\&gt; and (C) and -\&gt; and =\&gt;.&#10;&#10;An ellipsis\... and a dash \-- between words, a longer \-\-- one, \'single\' quotes, \&quot;double\&quot; ones, a_b_c and 2\^10 and H\~2\~O, (R) and (TM), a \&lt;= b and a \&lt;- b, and \&amp;#126; which is five letters.">
+  <outline text="A table whose cells hold marks" _note="  Mark      Example&#10;  --------- -------------&#10;  A pipe    a \| b&#10;  A star    2 \* 3 \* 4&#10;  Nothing">
+  </outline>
+  <outline text="Lists inside lists" _note="1.  First&#10;    - A point&#10;      1.  Its first step&#10;      2.  Its second&#10;    - Another point&#10;2.  Second, with **bold *and slanted*** words and `` code with `ticks` and *stars* ``&#10;&#10;A link whose words hold marks: [\[see\] the \*page\*](https://example.org/a_b?c=1&amp;d=%5B2%5D). Café 字幕 ñ --- &quot;quoted&quot;.&#10;&#10;    shown as typed:  *not bold*  [[not a link]]&#10;      \not{a command}  &lt;not a tag&gt;&#10;&#10;&gt; A quotation&#10;&gt;&#10;&gt; of two paragraphs.">
+  </outline>
+</outline>
+  </body>
+</opml>
