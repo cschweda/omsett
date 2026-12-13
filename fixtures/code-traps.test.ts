@@ -19,12 +19,29 @@ const engines = createNodeEngines()
 const router = createRouter(registry)
 const derived = deriveEdges(registry)
 
+type Outputs = Awaited<ReturnType<NonNullable<(typeof engines)[string]>['convert']>>
+
+/**
+ * The first step of a trap's roads, kept while that trap is being tried. A trap goes to every
+ * format it can become, and most of those roads begin with the same step (a camera raw file
+ * is developed to a PNG, then written as each picture format). That step is the same work on
+ * the same bytes each time, and for a raw file it is seconds: done once, and its result, or
+ * its refusal, used for every road that begins with it. Every later step is done every time.
+ */
+const firstSteps = { trap: '', done: new Map<string, Promise<Outputs>>() }
+
 async function convert(blob: Blob, name: string, from: Format, to: Format) {
-  let outputs = [{ name, format: from.id, blob }]
-  for (const edge of router.route(from.id, to.id)!.edges) {
+  let outputs: Outputs = [{ name, format: from.id, blob }]
+  if (firstSteps.trap !== name) {
+    firstSteps.trap = name
+    firstSteps.done.clear()
+  }
+  const edges = router.route(from.id, to.id)!.edges
+  for (const [step, edge] of edges.entries()) {
     const candidate = derived.edge(edge.from, edge.to)!.candidates.find((c) => c.engine in engines)!
-    outputs = await engines[candidate.engine]!.convert({
-      blob: outputs[0]!.blob,
+    const source = outputs[0]!.blob
+    const run = () => engines[candidate.engine]!.convert({
+      blob: source,
       name,
       from: formatById(registry, edge.from)!,
       to: formatById(registry, edge.to)!,
@@ -33,6 +50,12 @@ async function convert(blob: Blob, name: string, from: Format, to: Format) {
       signal: new AbortController().signal,
       onProgress: () => {},
     })
+    // Only a first step that another follows is kept: the last step is what the test is about.
+    const key = `${edge.from}>${edge.to} ${candidate.engine} ${JSON.stringify(candidate.defaultOptions)}`
+    if (step === 0 && edges.length > 1) {
+      if (!firstSteps.done.has(key)) firstSteps.done.set(key, run())
+      outputs = await firstSteps.done.get(key)!
+    } else outputs = await run()
   }
   return outputs[0]!
 }

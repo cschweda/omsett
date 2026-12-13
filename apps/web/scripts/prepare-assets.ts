@@ -258,18 +258,21 @@ await writeFile(join(generatedDir, 'changelog.json'), JSON.stringify(releases, n
 
 // Facts the Technical details page states as numbers. Counted here from the repository on every
 // build, so the page is right by construction and never needs editing when a file is added.
-interface Trap { file: string; group: string; why: string; detect: string; mismatch: boolean; guard: string; node: string; note: string | null; absent: string | null }
+interface Trap { file: string; group: string; why: string; detect: string; mismatch: boolean; guard: string; node: string; note: string | null; absent: string | null; fetched: boolean }
 const traps = JSON.parse(await readFile(join(repo, 'fixtures', '_traps', 'manifest.json'), 'utf8')) as Trap[]
 const trapGroups: Record<string, number> = {}
 for (const trap of traps) trapGroups[trap.group] = (trapGroups[trap.group] ?? 0) + 1
 const fixtureDirs = (await readdir(join(repo, 'fixtures'), { withFileTypes: true })).filter(
   (entry) => entry.isDirectory() && !entry.name.startsWith('_'),
 )
+const fetchedSamples = JSON.parse(await readFile(join(repo, 'fixtures', '_fetched', 'samples.json'), 'utf8')) as Array<{ format: string }>
 const facts = {
   traps: { total: traps.length, groups: trapGroups },
   // Counted from a real run by scripts/count-tests.ts, and checked on every change.
   tests: JSON.parse(await readFile(join(repo, 'test-count.json'), 'utf8')) as { unit: number; unitFiles: number; browser: number; browsers: string[] },
-  sampleFormats: fixtureDirs.length,
+  // Samples too large to keep in the repository are fetched for the tests, and are counted
+  // whether or not they have been fetched here.
+  sampleFormats: new Set([...fixtureDirs.map((entry) => entry.name), ...fetchedSamples.map((sample) => sample.format)]).size,
   cases: (await readdir(join(repo, 'fixtures', '_cases'))).length,
   version: (JSON.parse(await readFile(join(repo, 'package.json'), 'utf8')) as { version: string }).version,
   built: new Date().toISOString().slice(0, 10),
@@ -278,8 +281,8 @@ await writeFile(join(generatedDir, 'facts.json'), JSON.stringify(facts, null, 2)
 
 // Every trap, for the page that lists them: what each is and what must happen to it, as the
 // tests are told. Read from the same manifest the tests read, so the page cannot disagree.
-const trapList = traps.map(({ file, group, why, detect, mismatch, guard, node, note, absent }) => ({
-  file, group, why, detect, mismatch, guard, outcome: node, note, payload: absent !== null,
+const trapList = traps.map(({ file, group, why, detect, mismatch, guard, node, note, absent, fetched }) => ({
+  file, group, why, detect, mismatch, guard, outcome: node, note, payload: absent !== null, fetched,
 }))
 await writeFile(join(generatedDir, 'traps.json'), JSON.stringify(trapList) + '\n')
 

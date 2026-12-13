@@ -54,7 +54,10 @@ it(`fuzz ${formatId} from ${first}`, async () => {
   const say = (line: Record<string, unknown>) => appendFileSync(log, `${JSON.stringify(line)}\n`)
 
   const variants = variantsOf(sample)
+  // A large sample is damaged in every so-many-th way (fixtures/fuzz.test.ts says why and how many).
+  const every = Number(process.env.OMSETT_FUZZ_EVERY ?? '1')
   for (let index = Number(first); index < variants.length; index++) {
+    if (index % every !== 0) continue
     const variant = variants[index]!
     say({ start: index, what: variant.what })
     const blob = new Blob([variant.bytes as BlobPart])
@@ -75,7 +78,7 @@ it(`fuzz ${formatId} from ${first}`, async () => {
     say({ end: index, outcome })
     // Every so often, and after anything was refused inside an engine, the sound sample must
     // still convert. If it does not, the damaged file took the engine down with it.
-    if (index % 25 === 24 || index === variants.length - 1) {
+    if (Math.floor(index / every) % 25 === 24 || index + every >= variants.length) {
       const alive = await convert(new Blob([sample as BlobPart]), from).then(
         () => true,
         () => false,

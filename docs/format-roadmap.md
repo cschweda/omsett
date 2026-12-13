@@ -56,7 +56,8 @@ When a format ships, update its row here, in the same change.
 | PSD | yes | no | Browser | ImageMagick (WASM) | Done (read, flattened). Layers are not kept |
 | PSB | yes | no | Browser | ImageMagick (WASM) | **Done** (0.34.0): the finished picture, layers merged |
 | DNG | yes | no | Browser | ImageMagick (WASM), which carries LibRaw | **Reading done** (0.40.0): developed with standard settings and turned the right way up |
-| Camera makers' RAW (CR2, CR3, NEF, ARW, RAF, ORF, RW2, …) | yes | no | Browser | ImageMagick (WASM), which carries LibRaw | Planned. The decoder is already shipped; each format needs a sample that may be kept in the repository, and none can be written by script. Large files may be sent to the desktop app |
+| Camera raw: Canon CR2, CR3 and CRW, Nikon NEF, Sony ARW, Fujifilm RAF, Olympus ORF, Panasonic RW2 (and Leica RWL) | yes | no | Browser | ImageMagick (WASM), which carries LibRaw | **Reading done**: developed with standard settings and turned the right way up. A file that stops short of a picture it says it holds is refused before LibRaw, which would fill the gap with nothing, sees it. Panasonic files in a packing other than the two measured are refused. Samples are fetched for the tests, not kept (`fixtures/_fetched`) |
+| Camera raw: Pentax PEF, Kodak DCR, Epson ERF, Minolta MRW, Phase One IIQ, GoPro GPR, Samsung SRW, Sigma X3F | yes | no | Browser | ImageMagick (WASM), which carries LibRaw | Planned. Each decodes except X3F, which this build of LibRaw does not read. Each needs its sample pinned and its cut-off file shown to be refused |
 | DICOM | yes | no | Browser | ImageMagick (WASM), shown only the picture | **Reading done** (0.39.0): the first picture of a scan. The patient's details are never read by the decoder and never carried across |
 | iPhone Live Photo (LIVP) | yes | no | Browser | unzip to HEIC + MOV | Planned |
 | PNG/JPEG to SVG (traced) | — | yes | Browser | a vectorizer (WASM) | Planned |

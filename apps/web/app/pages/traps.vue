@@ -77,7 +77,8 @@ const count = (word: ReturnType<typeof verdict>) => traps.filter((trap) => verdi
             and check it in Chromium, Firefox and WebKit on every change. Whatever a trap is, the page must
             survive it, nothing in it may run, and an ordinary file must still convert afterwards. The files
             are in the <a :href="`${REPOSITORY}/tree/main/fixtures/_traps`">repository</a>, with the program that
-            makes them.
+            makes them. A few are cut from camera raw files, which are several megabytes each and are
+            fetched when the tests run instead of being kept there; those are named here without a link.
           </p>
         </div>
         <ul class="index">
@@ -100,7 +101,8 @@ const count = (word: ReturnType<typeof verdict>) => traps.filter((trap) => verdi
             <tbody>
               <tr v-for="trap in group.traps" :id="`trap-${trap.file}`" :key="trap.file" :class="{ arrived: arrived === `trap-${trap.file}` }" data-testid="trap">
                 <th scope="row" class="file">
-                  <a :href="`${REPOSITORY}/blob/main/fixtures/_traps/${encodeURIComponent(trap.file)}`" :title="`${trap.file}, in the repository`">{{ trap.file }}</a>
+                  <span v-if="trap.fetched" :title="`${trap.file}, cut from a sample that is fetched when the tests run`">{{ trap.file }}</span>
+                  <a v-else :href="`${REPOSITORY}/blob/main/fixtures/_traps/${encodeURIComponent(trap.file)}`" :title="`${trap.file}, in the repository`">{{ trap.file }}</a>
                 </th>
                 <td>{{ trap.why }}</td>
                 <td>

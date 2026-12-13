@@ -14,6 +14,10 @@ concurrency:
 permissions:
   contents: read
 
+# Where fixtures/_tools/fetch-samples.mjs keeps what it fetches between runs (see the cache steps).
+env:
+  OMSETT_SAMPLES_CACHE: .samples-cache
+
 jobs:
   # The work is split so that no one job is long. Each builds the site for itself: a build
   # takes a minute or two, and a job that depends on nothing else starts at once.
@@ -28,6 +32,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # Camera raw samples are fetched, not kept in the repository (fixtures/_fetched). They are
+      # kept between runs, so that the archive they come from is asked once when the list
+      # changes and not by every job of every run. Each is still held to its SHA-256.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .samples-cache
+          key: fetched-samples-${{ hashFiles('fixtures/_fetched/samples.json') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
@@ -65,6 +76,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # Camera raw samples are fetched, not kept in the repository (fixtures/_fetched). They are
+      # kept between runs, so that the archive they come from is asked once when the list
+      # changes and not by every job of every run. Each is still held to its SHA-256.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .samples-cache
+          key: fetched-samples-${{ hashFiles('fixtures/_fetched/samples.json') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
@@ -78,6 +96,33 @@ jobs:
             test-results
           retention-days: 7
 
+  # Camera raw files are several megabytes and develop into millions of pixels: fuzzing them
+  # takes minutes a format where every other format takes seconds, so they are fuzzed here and
+  # the unit tests show them as skipped. A test holds this list to the formats that are fetched.
+  fuzz-raw:
+    name: Fuzz camera raw (${{ matrix.formats }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        formats: ['cr2,cr3,crw,nef', 'arw,raf,orf,rw2']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .samples-cache
+          key: fetched-samples-${{ hashFiles('fixtures/_fetched/samples.json') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:fuzz-raw
+        env:
+          OMSETT_FUZZ_FETCHED: ${{ matrix.formats }}
+
   nginx:
     name: Served by nginx
     runs-on: ubuntu-latest
@@ -89,6 +134,13 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # Camera raw samples are fetched, not kept in the repository (fixtures/_fetched). They are
+      # kept between runs, so that the archive they come from is asked once when the list
+      # changes and not by every job of every run. Each is still held to its SHA-256.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .samples-cache
+          key: fetched-samples-${{ hashFiles('fixtures/_fetched/samples.json') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
@@ -172,7 +224,7 @@ jobs:
   all:
     name: All checks
     if: always()
-    needs: [check, e2e, nginx, docker]
+    needs: [check, e2e, fuzz-raw, nginx, docker]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

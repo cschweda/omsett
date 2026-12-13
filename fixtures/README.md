@@ -1,7 +1,19 @@
 # Fixtures
 
-Sample files for testing, by hand and in CI. Every file here is committed; nothing is generated
-when tests run.
+Sample files for testing, by hand and in CI. Every file here is committed and nothing is
+generated when tests run, with one exception: camera raw files, which are several megabytes
+each and get no smaller for being packed.
+
+- **`_fetched/samples.json`** names each such sample: the camera, where it is published
+  ([raw.pixls.us](https://raw.pixls.us), where every file is given to the public domain, CC0),
+  its length, its SHA-256, and the size of the picture it develops into.
+  `_tools/fetch-samples.mjs` fetches those that are missing and accepts only the bytes named.
+  It also cuts the trap files that are made from them (a raw file cut in half, one with the
+  payload planted in it); the manifest in `_traps` lists those with `"fetched": true`, and
+  `make-traps.py` writes what must happen to each. `pnpm test` and `pnpm e2e` run it first, and
+  it asks the network nothing once the files are here. git ignores all of them, and
+  `fetched.test.ts` fails if one is ever not ignored. After `make-traps.py`, run
+  `pnpm samples:fetch` again: it clears the folder it writes to.
 
 - **`<format>/sample.*`**: one sample per format. `fixtures.test.ts` runs every sample of a
   registered format through each engine that reads it. Samples of formats the registry does not

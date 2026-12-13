@@ -15,6 +15,7 @@ pnpm dev             # the app at http://localhost:3000, this machine only
 pnpm dev:lan         # the same, reachable from other devices on the network (plain HTTP)
 pnpm dev:lan:https   # the same over HTTPS: needed for Safari and for libvips on other devices
 pnpm test            # Vitest: registry, router, detection, fixtures through Node engines
+pnpm samples:fetch   # the camera raw samples, which are not kept here (pnpm test and pnpm e2e run it too)
 pnpm build           # static site + generated headers and policies → apps/web/.output/public
 pnpm e2e             # Playwright against the built site, in Chromium, Firefox, WebKit
 pnpm lint && pnpm typecheck
@@ -523,6 +524,28 @@ build by `apps/web/scripts/write-headers.ts`.
 - **A picture is turned upright before its metadata is dropped** (`autoOrient` in the `magick`
   engine). The note of which way is up is metadata; strip it first and a photo taken on its
   side stays on its side. A size reader for such a format gives the size after turning.
+- **Camera raw samples are fetched, never committed** (`fixtures/_fetched/samples.json`,
+  `fixtures/_tools/fetch-samples.mjs`, decided 12 December 2026). Each is named with where it
+  is published, its SHA-256 and its licence (CC0 only), and only those bytes are accepted. The
+  traps cut from them are made by the same script and marked `"fetched": true` in the manifest;
+  `make-traps.py` writes what must happen to each and none of their bytes. `pnpm test` and
+  `pnpm e2e` fetch what is missing first; `pnpm build`, the Docker image and the server never
+  do. CI keeps them between runs (`actions/cache`), so the archive is asked once when the list
+  changes. A new raw format is a line in `samples.json`, and its truncated file must be shown
+  to be refused before the format is registered.
+- **LibRaw forgives a raw file that stops short** (it fills what is missing with nothing).
+  `rawLayoutProblem` (`packages/detect/src/raw.ts`) follows every list of a TIFF-built raw file
+  and refuses one whose pictures do not lie inside it. Panasonic's never say how long the
+  picture is: the length is worked out from the sensor's size and the packing, for the two
+  packings measured, and any other is refused in words that say so. Do not add a packing
+  without files from several cameras that confirm its arithmetic.
+- **A raw file does not state the size it develops into**, so its size is unknown until it is
+  developed, and the tests hold each sample to the size written beside it in `samples.json`.
+  Do not write a size reader that is right for the sample and a guess for other cameras.
+- **A TIFF's list of entries may lie anywhere in the file**, and past the part read to say
+  what a file is in any large one. `detect` reads the list from where the file says it is.
+  A Nikon raw file is told from a TIFF by a picture stored as a sensor records it, never by
+  its name.
 - **A raw photograph is developed, not copied.** DNG comes out with ImageMagick's standard
   settings, so its tests compare sizes and nearby colours, never exact pixels against the file.
 - **A decoder is shown no more of a file than it needs.** A DICOM scan is walked by Omsett's own

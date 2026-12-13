@@ -32,3 +32,34 @@ docs/ebooks/
 
 # Held by scripts/publish-static.sh while a deploy runs.
 /.publish.lock
+
+# Samples too large to keep here, fetched by fixtures/_tools/fetch-samples.mjs and checked
+# against fixtures/_fetched/samples.json; and the trap files that script cuts from them.
+fixtures/cr2/sample.cr2
+fixtures/cr3/sample.cr3
+fixtures/crw/sample.crw
+fixtures/nef/sample.nef
+fixtures/arw/sample.arw
+fixtures/raf/sample.raf
+fixtures/orf/sample.orf
+fixtures/rw2/sample.rw2
+fixtures/_traps/truncated.cr2
+fixtures/_traps/code.cr2
+fixtures/_traps/truncated.cr3
+fixtures/_traps/code.cr3
+fixtures/_traps/truncated.crw
+fixtures/_traps/code.crw
+fixtures/_traps/truncated.nef
+fixtures/_traps/code.nef
+fixtures/_traps/truncated.arw
+fixtures/_traps/code.arw
+fixtures/_traps/truncated.raf
+fixtures/_traps/code.raf
+fixtures/_traps/truncated.orf
+fixtures/_traps/code.orf
+fixtures/_traps/truncated.rw2
+fixtures/_traps/code.rw2
+fixtures/_traps/cut-near-the-end.arw
+fixtures/_traps/packing-omsett-cannot-check.rw2
+# Where CI keeps fetched samples between runs.
+.samples-cache/

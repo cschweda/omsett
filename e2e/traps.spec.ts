@@ -10,6 +10,13 @@ import { detect } from '@omsett/detect'
 import { formatById, registry, switches } from '@omsett/registry'
 import { FIXTURE, choose, describeDownload, open } from './helpers'
 
+/** The size each fetched camera raw sample develops into, which its header does not state. */
+const DEVELOPS = new Map(
+  (JSON.parse(readFileSync(new URL('../fixtures/_fetched/samples.json', import.meta.url), 'utf8')) as Array<{ format: string; develops: { width: number; height: number } }>).map(
+    (sample) => [sample.format, sample.develops],
+  ),
+)
+
 interface Trap {
   file: string
   why: string
@@ -21,6 +28,8 @@ interface Trap {
   absent: string | null
   /** What it is converted to, where not the usual for its kind. */
   to: string | null
+  /** Cut from a sample that is fetched, not kept. */
+  fetched: boolean
 }
 
 const dir = new URL('../fixtures/_traps/', import.meta.url)
@@ -129,7 +138,7 @@ for (const trap of traps) {
         const link = page.getByTestId('download')
         const output = await describeDownload(page, () => link.click())
         expect(output.found.kind === 'known' && output.found.format.id).toBe(target)
-        expect(output.found.kind === 'known' && output.found.dimensions).toEqual(await declaredSize(trap.file))
+        expect(output.found.kind === 'known' && output.found.dimensions).toEqual((await declaredSize(trap.file)) ?? (trap.fetched ? DEVELOPS.get(trap.detect) : null) ?? null)
         if (trap.absent) {
           expect(output.bytes.toString('latin1').includes(trap.absent), `output carries "${trap.absent}"`).toBe(false)
         }

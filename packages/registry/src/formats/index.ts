@@ -2,6 +2,14 @@ import { tga } from './tga'
 import { pnm } from './pnm'
 import { pcx } from './pcx'
 import { sgi } from './sgi'
+import { cr2 } from './cr2'
+import { cr3 } from './cr3'
+import { crw } from './crw'
+import { nef } from './nef'
+import { arw } from './arw'
+import { raf } from './raf'
+import { orf } from './orf'
+import { rw2 } from './rw2'
 import { pfm } from './pfm'
 import { xbm } from './xbm'
 import { xpm } from './xpm'
@@ -134,6 +142,8 @@ export const formats: Format[] = [
   heic, apng, svg, svgz, psd, psb, ico, icns, cur, jp2, exr, hdr, dds, fits, dcm, dng, pcx, sgi, ras,
   // The long tail of pictures: film, X Window, old Macs, and research.
   dpx, cin, j2k, farbfeld, pfm, xpm, xbm, pict, miff, jng, dcx, viff, vicar, pgx, fl32,
+  // What cameras record before they make a picture of it.
+  cr2, cr3, crw, nef, arw, raf, orf, rw2,
   // Data. A picture never becomes one of these, nor the other way round.
   json, yaml, csv, xlsx, xml, toml, jsonl, tsv, vcf, ics, xls, ods,
   // Subtitles and lyrics: text with times.

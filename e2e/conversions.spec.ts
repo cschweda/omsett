@@ -7,6 +7,13 @@ import { deriveEdges, formatById, registry, writtenSize } from '@omsett/registry
 import { expect, test } from '@playwright/test'
 import { choose, describeDownload, open } from './helpers'
 
+/** The size each fetched camera raw sample develops into, which its header does not state. */
+const DEVELOPS = new Map(
+  (JSON.parse(readFileSync(new URL('../fixtures/_fetched/samples.json', import.meta.url), 'utf8')) as Array<{ format: string; develops: { width: number; height: number } }>).map(
+    (sample) => [sample.format, sample.develops],
+  ),
+)
+
 const samples: Record<string, string> = {
   png: 'png/sample.png',
   apng: 'apng/sample.png',
@@ -53,6 +60,14 @@ const samples: Record<string, string> = {
   vicar: 'vicar/sample.vicar',
   pgx: 'pgx/sample.pgx',
   fl32: 'fl32/sample.fl32',
+  cr2: 'cr2/sample.cr2',
+  cr3: 'cr3/sample.cr3',
+  crw: 'crw/sample.crw',
+  nef: 'nef/sample.nef',
+  arw: 'arw/sample.arw',
+  raf: 'raf/sample.raf',
+  orf: 'orf/sample.orf',
+  rw2: 'rw2/sample.rw2',
   json: 'json/sample.json',
   jsonl: 'jsonl/sample.jsonl',
   yaml: 'yaml/sample.yaml',
@@ -180,7 +195,8 @@ for (const edge of deriveEdges(registry).edges) {
     expect(output.found.kind === 'known' && output.found.format.id, 'the output is the format asked for').toBe(to.id)
     // An icon is the one thing written at another size, and the registry says which.
     expect(output.found.kind === 'known' && output.found.dimensions, 'at the size of the original').toEqual(
-      writtenSize(edge.candidates[0]!.defaultOptions, source.kind === 'known' ? source.dimensions : null),
+      // A camera raw file states no size of its own: that sample is held to the one written down for it.
+      writtenSize(edge.candidates[0]!.defaultOptions, (source.kind === 'known' ? source.dimensions : null) ?? DEVELOPS.get(from.id) ?? null),
     )
     expect(output.name).toMatch(new RegExp(`\\.${to.extensions[0]}$`))
     // Only an engine the registry names for this pair may have done it.

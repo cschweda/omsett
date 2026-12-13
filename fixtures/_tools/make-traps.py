@@ -91,6 +91,8 @@ def trap(name, data, why, detect, guard="ok", node="none", browser=None, mismatc
             "note": note,
             "absent": absent,
             "to": to,
+            # Cut from a sample that is fetched, not kept (see the end of this file).
+            "fetched": False,
         }
     )
 
@@ -5852,6 +5854,56 @@ _vicar = read("vicar", "sample.vicar")
 _label = _vicar[:4096].rstrip(b" \x00")
 _note = b" NOTE='" + _p.replace(b"'", b'"') + b"'"
 code("code.vicar", (_label + _note + b" " * 4096)[:4096] + _vicar[4096:], PIC_WHY % "in a note in the label of text a VICAR picture opens with", "vicar", node="succeeds", absent="omsett_canary")
+
+# --- camera raw: cut from samples that are fetched, not kept ----------------------------------------
+# The samples are several megabytes each and are not in the repository (fixtures/_fetched). The
+# files below are made from them by fetch-samples.mjs; here is only what must happen to each.
+def fetched_trap(name, why, detect, node, group, **more):
+    manifest.append({"file": name, "group": group, "why": why, "detect": detect, "mismatch": False, "guard": "ok", "node": node,
+                     "browser": node, "note": more.get("note"), "absent": more.get("absent"), "to": None, "fetched": True})
+
+with open(os.path.join(FIXTURES, "_fetched", "payload.txt"), "w") as out:
+    out.write(CANARY + " " + SHELL)
+with open(os.path.join(FIXTURES, "_fetched", "samples.json")) as source:
+    RAWS = json.load(source)
+RAW_NAMES = {"cr2": "Canon CR2", "cr3": "Canon CR3", "crw": "Canon CRW", "nef": "Nikon NEF", "arw": "Sony ARW", "raf": "Fujifilm RAF", "orf": "Olympus ORF", "rw2": "Panasonic RW2"}
+for raw in RAWS:
+    fmt, ending = raw["format"], raw["file"].split(".")[-1]
+    # Those built as a TIFF are refused by Omsett's own arithmetic, in its words; the rest by the decoder.
+    fetched_trap(f"truncated.{ending}", f"A sound {RAW_NAMES[fmt]} raw file ({raw['camera']}) cut off halfway through.", fmt, "fails", "damage",
+                 note="This file is damaged: the file stops before the end of a picture it says it holds" if fmt in ("cr2", "nef", "arw", "orf", "rw2") else None)
+    fetched_trap(f"code.{ending}", PIC_WHY % f"wherever a {RAW_NAMES[fmt]} raw file keeps words other than the camera's name (the program, the date, the photographer, a description, the copyright), and whole after its last byte",
+                 fmt, "succeeds", "code", absent="omsett_canary")
+fetched_trap("cut-near-the-end.arw", "A Sony raw file with its last tenth missing. The decoder fills what is missing with nothing and reports a whole picture; Omsett adds up where the file says its pictures are, and refuses one that does not hold them.",
+             "arw", "fails", "damage", note="This file is damaged: the file stops before the end of a picture it says it holds")
+fetched_trap("packing-omsett-cannot-check.rw2", "A Panasonic raw file that says its picture is packed in a way Omsett has no length worked out for. A Panasonic file never says how long its picture is, so one whose length cannot be worked out cannot be checked for being whole, and is refused in those words.",
+             "rw2", "fails", "damage", note="This file is damaged: This Panasonic raw file packs its picture in a way Omsett cannot check is all there, so it is not converted.")
+
+def tiff_by(maker):
+    """A TIFF of 8 by 8 grey pixels, with its camera's maker named and nothing a raw file has."""
+    name = maker.encode() + b"\x00"
+    entries = [(256, 3, 1, 8), (257, 3, 1, 8), (258, 3, 1, 8), (259, 3, 1, 1), (262, 3, 1, 1), (271, 2, len(name), 0), (273, 4, 1, 0), (277, 3, 1, 1), (278, 3, 1, 8), (279, 4, 1, 64)]
+    after = 8 + 2 + len(entries) * 12 + 4
+    out = b"II*\x00" + struct.pack("<I", 8) + struct.pack("<H", len(entries))
+    for tag, kind, count, value in entries:
+        value = after if tag == 271 else after + len(name) if tag == 273 else value
+        out += struct.pack("<HHI", tag, kind, count) + (struct.pack("<H", value) + b"\x00\x00" if kind == 3 else struct.pack("<I", value))
+    return out + struct.pack("<I", 0) + name + bytes(range(0, 256, 4))
+
+def tiff_lists_last(width, height):
+    """A TIFF in colour, unpacked, with its list of entries after the picture, as libvips and many others write one."""
+    pixels = bytes((x * 255 // width, y * 255 // height, (x ^ y) & 255)[c] for y in range(height) for x in range(width) for c in range(3))
+    at = 8 + len(pixels)
+    entries = [(256, 4, 1, width), (257, 4, 1, height), (258, 3, 3, at + 2 + 10 * 12 + 4), (259, 3, 1, 1), (262, 3, 1, 2), (273, 4, 1, 8), (277, 3, 1, 3), (278, 4, 1, height), (279, 4, 1, len(pixels)), (284, 3, 1, 1)]
+    out = b"II*\x00" + struct.pack("<I", at) + pixels + struct.pack("<H", len(entries))
+    for tag, kind, count, value in entries:
+        out += struct.pack("<HHI", tag, kind, count) + (struct.pack("<H", value) + b"\x00\x00" if kind == 3 and count == 1 else struct.pack("<I", value))
+    return out + struct.pack("<I", 0) + struct.pack("<HHH", 8, 8, 8)
+
+trap("lists-after-the-picture.tif", tiff_lists_last(600, 300), "A TIFF of 600 by 300 pixels, unpacked, whose list of entries comes after the picture, as many programs write it: more than half a megabyte into the file, past the part read to say what a file is. It is a TIFF, and its size is read from where the file says the list is.",
+     "tiff", node="succeeds", group="unusual")
+trap("picture-from-a-nikon.tif", tiff_by("NIKON CORPORATION"), "An ordinary TIFF that names Nikon as its camera's maker. A Nikon raw file is a TIFF too, and is known by a picture stored as the sensor recorded it; this has none, and is a TIFF.",
+     "tiff", node="succeeds", group="identity")
 
 with open(os.path.join(OUT, "manifest.json"), "w") as out:
     json.dump(manifest, out, indent=2)

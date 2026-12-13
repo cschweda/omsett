@@ -59,7 +59,7 @@ const icns: WriteSpec = {
   },
   drops: DROPPED,
 }
-const MAGICK_READS = ['bmp', 'tga', 'qoi', 'pnm', 'psd', 'psb', 'ico', 'cur', 'jp2', 'exr', 'hdr', 'dds', 'fits', 'dcm', 'dng', 'pcx', 'sgi', 'ras', 'dpx', 'cin', 'j2k', 'farbfeld', 'pfm', 'xpm', 'xbm', 'pict', 'miff', 'jng', 'dcx', 'viff', 'vicar', 'pgx', 'fl32']
+const MAGICK_READS = ['bmp', 'tga', 'qoi', 'pnm', 'psd', 'psb', 'ico', 'cur', 'jp2', 'exr', 'hdr', 'dds', 'fits', 'dcm', 'dng', 'pcx', 'sgi', 'ras', 'dpx', 'cin', 'j2k', 'farbfeld', 'pfm', 'xpm', 'xbm', 'pict', 'miff', 'jng', 'dcx', 'viff', 'vicar', 'pgx', 'fl32', 'cr2', 'cr3', 'crw', 'nef', 'arw', 'raf', 'orf', 'rw2']
 
 /** What plain libvips reads and writes. Its two optional modules add to this, never replace it. */
 const CORE = ['png', 'jpeg', 'webp', 'gif', 'tiff']
