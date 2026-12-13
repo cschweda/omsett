@@ -46,7 +46,7 @@
     "smol-toml": "^1.9.1",
     "unified": "11.0.5",
     "wasm-media-encoders": "0.7.0",
-    "wasm-vips": "0.0.19",
+    "wasm-vips": "0.0.20",
     "woff2-encoder": "2.0.0",
     "yaml": "^2.9.1"
   }
