@@ -1,0 +1,4 @@
+#define big_width 60000
+#define big_height 60000
+static unsigned char big_bits[] = {
+ 0x00, 0x01 };

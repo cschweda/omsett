@@ -585,6 +585,14 @@ build by `apps/web/scripts/write-headers.ts`.
   encoder's settings; the page names no format and no bitrate.
 - **The time a conversion is given grows with pixels and with bytes** (`conversionBudgetMs`).
   Sound has no pixels; without the bytes a long recording would be stopped half-way.
+- **A picture format written as text is still told apart by what follows its first letters**
+  (`pfm`, `pgx`, `xText` in `packages/detect/src/signatures.ts`). "PF" opens a floatmap only
+  where a size and a scale follow; `#define` opens an X BitMap only where a width, a height and
+  the bits follow. There is a trap for the notes and the C program that begin the same way. An
+  X BitMap or PixMap is C program text: it is read as a picture and never compiled.
+- **A format is written only where what the picker would say of it is true.** Cineon is read
+  only because ImageMagick's writer does not give back the pixels it was given; X BitMap
+  because the one warning the registry has for few colours says 256, and a bitmap has two.
 - **A setting for ImageMagick's writer is data in the registry** (`defines` in a capability's
   `defaultOptions`, as DDS has), held to a pattern by the engine. A format the registry calls
   lossless is sent there and back in `magick/exact.test.ts` and every pixel compared; add a new

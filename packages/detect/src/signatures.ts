@@ -189,9 +189,111 @@ function w64(bytes: Uint8Array): Sniffed | null {
   return { ext: 'w64', mime: 'audio/x-w64', dimensions: null }
 }
 
+const sized = (width: number, height: number): Dimensions | null => (width > 0 && height > 0 ? { width, height } : null)
+
+/** DPX: "SDPX", or "XPDS" where the numbers are written low byte first. The size is in the picture's own header, at 772. */
+function dpx(bytes: Uint8Array): Sniffed | null {
+  const magic = ascii(bytes, 0, 4)
+  if (magic !== 'SDPX' && magic !== 'XPDS') return null
+  const low = magic === 'XPDS'
+  return { ext: 'dpx', mime: 'image/x-dpx', dimensions: bytes.length >= 780 ? sized(view(bytes).getUint32(772, low), view(bytes).getUint32(776, low)) : null }
+}
+
+/** Cineon: 80 2A 5F D7. */
+function cin(bytes: Uint8Array): Sniffed | null {
+  if (!starts(bytes, 0x80, 0x2A, 0x5F, 0xD7)) return null
+  return { ext: 'cin', mime: 'image/cineon', dimensions: bytes.length >= 208 ? sized(view(bytes).getUint32(200), view(bytes).getUint32(204)) : null }
+}
+
+/** Farbfeld: the word, then the size. */
+function farbfeld(bytes: Uint8Array): Sniffed | null {
+  if (bytes.length < 16 || ascii(bytes, 0, 8) !== 'farbfeld') return null
+  return { ext: 'farbfeld', mime: 'image/x-farbfeld', dimensions: sized(view(bytes).getUint32(8), view(bytes).getUint32(12)) }
+}
+
+/** A Portable FloatMap: "PF" or "Pf", then the size as text. Nothing else follows those letters with two numbers and a scale. */
+function pfm(bytes: Uint8Array): Sniffed | null {
+  if (bytes[0] !== 0x50 || (bytes[1] !== 0x46 && bytes[1] !== 0x66)) return null
+  const size = /^P[Ff]\s+(\d{1,9})\s+(\d{1,9})\s+-?\d/.exec(ascii(bytes, 0, Math.min(bytes.length, 64)))
+  return size ? { ext: 'pfm', mime: 'image/x-portable-floatmap', dimensions: sized(Number(size[1]), Number(size[2])) } : null
+}
+
+/** PGX: "PG", which way round its numbers are, whether they are signed, how many bits, and the size. */
+function pgx(bytes: Uint8Array): Sniffed | null {
+  const size = /^PG (?:ML|LM) ?[+-]? ?\d{1,2} (\d{1,9}) (\d{1,9})\n/.exec(ascii(bytes, 0, Math.min(bytes.length, 48)))
+  return size ? { ext: 'pgx', mime: 'image/x-pgx', dimensions: sized(Number(size[1]), Number(size[2])) } : null
+}
+
+/** FL32: the name, then height, width and how many channels (one to four). */
+function fl32(bytes: Uint8Array): Sniffed | null {
+  if (bytes.length < 16 || ascii(bytes, 0, 4) !== 'FL32') return null
+  const v = view(bytes)
+  const channels = v.getUint32(12, true)
+  if (channels < 1 || channels > 4) return null
+  return { ext: 'fl32', mime: 'image/x-fl32', dimensions: sized(v.getUint32(8, true), v.getUint32(4, true)) }
+}
+
+/** JNG: PNG's signature with a J, and its first chunk is the header. */
+function jng(bytes: Uint8Array): Sniffed | null {
+  if (bytes.length < 24 || !starts(bytes, 0x8B, 0x4A, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) || ascii(bytes, 12, 16) !== 'JHDR') return null
+  return { ext: 'jng', mime: 'image/x-jng', dimensions: sized(view(bytes).getUint32(16), view(bytes).getUint32(20)) }
+}
+
+/** MIFF: ImageMagick's own. A header of text that gives the size among much else, ended by a colon and a form feed. */
+function miff(bytes: Uint8Array): Sniffed | null {
+  if (ascii(bytes, 0, 14) !== 'id=ImageMagick') return null
+  const header = ascii(bytes, 0, Math.min(bytes.length, 4096)).split('\f')[0]!
+  const columns = /\bcolumns=(\d{1,9})\b/.exec(header)
+  const rows = /\brows=(\d{1,9})\b/.exec(header)
+  return { ext: 'miff', mime: 'image/x-miff', dimensions: columns && rows ? sized(Number(columns[1]), Number(rows[1])) : null }
+}
+
+/** VIFF: AB 01, a release and a version that were only ever 1 and 3, and a byte that says which way round its numbers are. */
+function viff(bytes: Uint8Array): Sniffed | null {
+  if (bytes.length < 1024 || !starts(bytes, 0xAB, 0x01, 0x01, 0x03) || ![0x02, 0x08].includes(bytes[4]!)) return null
+  const low = bytes[4] === 0x08
+  return { ext: 'viff', mime: 'image/x-viff', dimensions: sized(view(bytes).getUint32(520, low), view(bytes).getUint32(524, low)) }
+}
+
+/** VICAR: a label of text that opens with its own length, and names its lines (NL) and samples to a line (NS). */
+function vicar(bytes: Uint8Array): Sniffed | null {
+  if (ascii(bytes, 0, 8) !== 'LBLSIZE=') return null
+  const label = ascii(bytes, 0, Math.min(bytes.length, 4096))
+  const lines = /\bNL=(\d{1,9})\b/.exec(label)
+  const samples = /\bNS=(\d{1,9})\b/.exec(label)
+  return { ext: 'vicar', mime: 'image/x-vicar', dimensions: lines && samples ? sized(Number(samples[1]), Number(lines[1])) : null }
+}
+
+/** DCX: a number, then where each page is. Each page is a PCX, and the size is the first page's. */
+function dcx(bytes: Uint8Array): Sniffed | null {
+  if (bytes.length < 8 || !starts(bytes, 0xB1, 0x68, 0xDE, 0x3A)) return null
+  const first = view(bytes).getUint32(4, true)
+  const page = first >= 8 && first + 128 <= bytes.length ? pcx(bytes.subarray(first)) : null
+  return { ext: 'dcx', mime: 'image/x-dcx', dimensions: page?.dimensions ?? null }
+}
+
+/** PICT: 512 bytes that are the application's, a length, the picture's frame, and then the mark of version 2. */
+function pict(bytes: Uint8Array): Sniffed | null {
+  if (bytes.length < 528 || bytes[522] !== 0x00 || bytes[523] !== 0x11 || bytes[524] !== 0x02 || bytes[525] !== 0xFF || bytes[526] !== 0x0C || bytes[527] !== 0x00) return null
+  const v = view(bytes)
+  return { ext: 'pict', mime: 'image/x-pict', dimensions: sized(v.getUint16(520) - v.getUint16(516), v.getUint16(518) - v.getUint16(514)) }
+}
+
+/** X BitMap and X PixMap: C program text. A bitmap defines a width and a height and then its bits; a pixmap says what it is in a comment. */
+function xText(bytes: Uint8Array): Sniffed | null {
+  if (bytes[0] !== 0x23 && bytes[0] !== 0x2F) return null
+  const text = ascii(bytes, 0, Math.min(bytes.length, 2048))
+  if (/^\/\* XPM \*\//.test(text)) {
+    const size = /"\s*(\d{1,9})\s+(\d{1,9})\s+\d+\s+\d+/.exec(text)
+    return { ext: 'xpm', mime: 'image/x-xpixmap', dimensions: size ? sized(Number(size[1]), Number(size[2])) : null }
+  }
+  const bitmap = /^#define[ \t]+\w*width[ \t]+(\d{1,9})[ \t]*[\r\n]+#define[ \t]+\w*height[ \t]+(\d{1,9})[ \t]*[\r\n]+(?:#define[ \t]+\w+[ \t]+-?\d+[ \t]*[\r\n]+){0,2}static[ \t]+(?:const[ \t]+)?(?:unsigned[ \t]+)?(?:char|short)[ \t]+\w*bits[ \t]*\[[ \t]*\][ \t]*=/.exec(text)
+  return bitmap ? { ext: 'xbm', mime: 'image/x-xbitmap', dimensions: sized(Number(bitmap[1]), Number(bitmap[2])) } : null
+}
+
 /** Strongest signatures first; TGA, which has none, last. */
 export function sniff(bytes: Uint8Array): Sniffed | null {
-  for (const test of [qoi, exr, ras, dds, fits, au, tta, rf64, w64, hdr, sgi, pnm, pcx, tga]) {
+  for (const test of [qoi, exr, ras, dds, fits, au, tta, rf64, w64, hdr, sgi, dpx, cin, farbfeld, jng, miff, viff, vicar, dcx, fl32, pfm, pgx, xText, pict, pnm, pcx, tga]) {
     const found = test(bytes)
     if (found) return found
   }

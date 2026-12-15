@@ -217,6 +217,8 @@ export const overrides: EdgeOverride[] = [
   { from: 'svgz', to: 'png', warnings: SVG_NOTES },
   { from: 'exr', to: 'png', warnings: CLIPPED },
   { from: 'hdr', to: 'png', warnings: CLIPPED },
+  { from: 'pfm', to: 'png', warnings: CLIPPED },
+  { from: 'fl32', to: 'png', warnings: CLIPPED },
   {
     from: 'svg',
     to: 'png',

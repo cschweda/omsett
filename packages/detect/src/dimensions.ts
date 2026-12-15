@@ -188,8 +188,16 @@ const jp2: Reader = (bytes) => {
   return null
 }
 
+/** A JPEG 2000 codestream: after the mark that opens it, the one that gives where the picture's corners are. */
+const j2c: Reader = (bytes) => {
+  if (bytes.length < 24 || bytes[2] !== 0xFF || bytes[3] !== 0x51) return null
+  const v = view(bytes)
+  const [width, height] = [v.getUint32(8) - v.getUint32(16), v.getUint32(12) - v.getUint32(20)]
+  return width > 0 && height > 0 ? { width, height } : null
+}
+
 /** Keyed by `file-type` ext value. A format with no reader simply has unknown dimensions. */
-const readers: Record<string, Reader> = { png, apng: png, jpg: jpeg, webp, gif, tif: tiff, avif: heif, heic: heif, jxl, bmp, psd, psb: psd, ico, cur: ico, jp2, dcm: dicomDimensions, dng: dngDimensions }
+const readers: Record<string, Reader> = { png, apng: png, jpg: jpeg, webp, gif, tif: tiff, avif: heif, heic: heif, jxl, bmp, psd, psb: psd, ico, cur: ico, jp2, j2c, dcm: dicomDimensions, dng: dngDimensions }
 
 /** How much of the file a header reader may need. */
 export const HEADER_BYTES = 512 * 1024

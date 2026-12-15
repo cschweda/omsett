@@ -2,6 +2,21 @@ import { tga } from './tga'
 import { pnm } from './pnm'
 import { pcx } from './pcx'
 import { sgi } from './sgi'
+import { pfm } from './pfm'
+import { xbm } from './xbm'
+import { xpm } from './xpm'
+import { dpx } from './dpx'
+import { cin } from './cin'
+import { farbfeld } from './farbfeld'
+import { j2k } from './j2k'
+import { miff } from './miff'
+import { viff } from './viff'
+import { vicar } from './vicar'
+import { dcx } from './dcx'
+import { jng } from './jng'
+import { pgx } from './pgx'
+import { fl32 } from './fl32'
+import { pict } from './pict'
 import { ras } from './ras'
 import { hdr } from './hdr'
 import { exr } from './exr'
@@ -117,6 +132,8 @@ import { mp3 } from './mp3'
 export const formats: Format[] = [
   webp, jpeg, png, avif, gif, tiff, jxl, bmp, tga, qoi, pnm,
   heic, apng, svg, svgz, psd, psb, ico, icns, cur, jp2, exr, hdr, dds, fits, dcm, dng, pcx, sgi, ras,
+  // The long tail of pictures: film, X Window, old Macs, and research.
+  dpx, cin, j2k, farbfeld, pfm, xpm, xbm, pict, miff, jng, dcx, viff, vicar, pgx, fl32,
   // Data. A picture never becomes one of these, nor the other way round.
   json, yaml, csv, xlsx, xml, toml, jsonl, tsv, vcf, ics, xls, ods,
   // Subtitles and lyrics: text with times.

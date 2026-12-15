@@ -38,6 +38,12 @@ const ico: WriteSpec = { format: 'ico', lossy: false, defaultOptions: { iconSize
 const jp2: WriteSpec = { format: 'jp2', lossy: false, drops: DROPPED }
 // A game's texture, written plainly: the pixels as they are, and no smaller copies beside
 // them. The packed kinds a graphics card reads directly lose detail, and are a choice for later.
+const dpx: WriteSpec = { format: 'dpx', lossy: false, drops: DROPPED }
+const farbfeld: WriteSpec = { format: 'farbfeld', lossy: false, drops: DROPPED }
+const pfm: WriteSpec = { format: 'pfm', lossy: false, drops: DROPPED }
+// An X PixMap is written with a list of at most 256 colours.
+const xpm: WriteSpec = { format: 'xpm', lossy: true, drops: DROPPED }
+const j2k: WriteSpec = { format: 'j2k', lossy: false, drops: DROPPED }
 const dds: WriteSpec = { format: 'dds', lossy: false, defaultOptions: { defines: { 'dds:compression': 'none', 'dds:mipmaps': '0' } }, drops: DROPPED }
 // A pointer is an icon with a note of which point of it does the clicking: the top left corner,
 // where the tip of an arrow is.
@@ -53,7 +59,7 @@ const icns: WriteSpec = {
   },
   drops: DROPPED,
 }
-const MAGICK_READS = ['bmp', 'tga', 'qoi', 'pnm', 'psd', 'psb', 'ico', 'cur', 'jp2', 'exr', 'hdr', 'dds', 'fits', 'dcm', 'dng', 'pcx', 'sgi', 'ras']
+const MAGICK_READS = ['bmp', 'tga', 'qoi', 'pnm', 'psd', 'psb', 'ico', 'cur', 'jp2', 'exr', 'hdr', 'dds', 'fits', 'dcm', 'dng', 'pcx', 'sgi', 'ras', 'dpx', 'cin', 'j2k', 'farbfeld', 'pfm', 'xpm', 'xbm', 'pict', 'miff', 'jng', 'dcx', 'viff', 'vicar', 'pgx', 'fl32']
 
 /** What plain libvips reads and writes. Its two optional modules add to this, never replace it. */
 const CORE = ['png', 'jpeg', 'webp', 'gif', 'tiff']
@@ -138,7 +144,7 @@ export const capabilities: Capability[] = [
   // the last resort: it reads these to PNG and writes them from PNG, and every other pair goes
   // through that step. An icon is the one thing it writes at another size than it was given. Each file is read as the one format it was identified as, never guessed.
   { engine: 'magick', tier: 'browser', reads: MAGICK_READS, writes: [png], priority: 40 },
-  { engine: 'magick', tier: 'browser', reads: ['png'], writes: [bmp, qoi, tga, pnm, ico, cur, icns, jp2, dds], priority: 40 },
+  { engine: 'magick', tier: 'browser', reads: ['png'], writes: [bmp, qoi, tga, pnm, ico, cur, icns, jp2, dds, dpx, j2k, farbfeld, pfm, xpm], priority: 40 },
 
   // libvips with its JPEG XL module, on the same terms.
   { engine: 'vips-jxl', tier: 'browser', reads: CORE, writes: [jxl], priority: 30 },

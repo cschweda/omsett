@@ -5782,6 +5782,77 @@ for fmt, (name, text) in MARKS_CODE.items():
     code(name, text.encode(), WHY % "as a heading, as text, as the address of a link, in a table, and as a piece of a web page or a command wherever the format has a way to carry one", fmt, node=MARKS_REFUSED.get(fmt, "succeeds"))
 
 
+# --- the long tail of pictures: film, X Window, old Macs, research --------------------------------
+PICS = {
+    # id: (folder, file, name as people say it)
+    "dpx": ("dpx", "sample.dpx", "DPX"), "cin": ("cin", "sample.cin", "Cineon"), "j2k": ("j2k", "sample.j2k", "JPEG 2000 codestream"),
+    "farbfeld": ("farbfeld", "sample.ff", "Farbfeld"), "pfm": ("pfm", "sample.pfm", "Portable FloatMap"), "xpm": ("xpm", "sample.xpm", "X PixMap"),
+    "xbm": ("xbm", "sample.xbm", "X BitMap"), "pict": ("pict", "sample.pict", "PICT"), "miff": ("miff", "sample.miff", "MIFF"),
+    "jng": ("jng", "sample.jng", "JNG"), "dcx": ("dcx", "sample.dcx", "DCX"), "viff": ("viff", "sample.viff", "VIFF"),
+    "vicar": ("vicar", "sample.vicar", "VICAR"), "pgx": ("pgx", "sample.pgx", "PGX"), "fl32": ("fl32", "sample.fl32", "FL32"),
+}
+G = "damage"
+for fmt, (folder, name, label) in PICS.items():
+    whole = read(folder, name)
+    trap(f"truncated.{name.split('.')[1]}", whole[: len(whole) // 2], f"A sound {label} file cut off halfway through.", fmt, node="fails", group=G)
+
+G = "size"
+_big = bytearray(read("dpx", "sample.dpx")); _big[772:780] = struct.pack("<II", 60000, 60000)
+trap("huge-declared.dpx", bytes(_big), "A small DPX frame whose header states 60,000 pixels a side.", "dpx", guard="refused", group=G)
+_big = bytearray(read("cin", "sample.cin")); _big[200:208] = struct.pack(">II", 60000, 60000)
+trap("huge-declared.cin", bytes(_big), "A small Cineon frame whose header states 60,000 pixels a side.", "cin", guard="refused", group=G)
+trap("huge-declared.ff", b"farbfeld" + struct.pack(">II", 60000, 60000) + bytes(64), "Farbfeld's sixteen-byte header, stating 60,000 pixels a side, and sixty-four bytes of picture.", "farbfeld", guard="refused", group=G)
+trap("huge-declared.pfm", b"PF\n60000 60000\n-1.0\n" + bytes(64), "A Portable FloatMap that states 60,000 pixels a side in its first line of text and holds sixty-four bytes.", "pfm", guard="refused", group=G)
+trap("huge-declared.xbm", b"#define big_width 60000\n#define big_height 60000\nstatic unsigned char big_bits[] = {\n 0x00, 0x01 };\n", "An X BitMap, which is program text, defining a width and height of 60,000 and two bytes of picture.", "xbm", guard="refused", group=G)
+trap("huge-declared.xpm", b'/* XPM */\nstatic char *big[] = {\n"60000 60000 1 1",\n"a c #000000",\n"a"\n};\n', "An X PixMap that states 60,000 pixels a side and holds one.", "xpm", guard="refused", group=G)
+trap("huge-declared.fl32", b"FL32" + struct.pack("<III", 60000, 60000, 3) + bytes(64), "An FL32 header stating 60,000 pixels a side, and sixty-four bytes of picture.", "fl32", guard="refused", group=G)
+trap("huge-declared.pgx", b"PG ML + 8 60000 60000\n" + bytes(64), "A PGX whose one line of text states 60,000 pixels a side.", "pgx", guard="refused", group=G)
+
+G = "identity"
+trap("notes-that-begin-like-a-floatmap.pfm", b"PF is the abbreviation we use for the pension fund.\nSee the minutes.\n", "Plain text that begins with the two letters a Portable FloatMap does. Those letters are followed by a size, or the file is not one.", "unknown", group=G)
+trap("program-that-defines-a-width.xbm", b"#define MAX_width 80\n#include <stdio.h>\nint main(void) { return 0; }\n", "A C program whose first line defines a width. An X BitMap defines a width, a height and then its bits.", "unknown", group=G)
+trap("png-named.dpx", read("png", "sample.png"), "A PNG, named as a frame of film.", "png", mismatch=True, node="succeeds", group=G)
+
+G = "code"
+PIC_WHY = "The adversarial payload %s. Nothing in it may run, and none of it is carried across."
+_p = (CANARY + " " + SHELL).encode()
+
+def planted(folder, name, at, room):
+    data = bytearray(read(folder, name))
+    data[at:at + room] = (_p + bytes(room))[:room]
+    return bytes(data)
+
+code("code.dpx", planted("dpx", "sample.dpx", 16, 644), PIC_WHY % "in the file name, the maker, the project and the copyright notice a DPX header carries", "dpx", node="succeeds", absent="omsett_canary")
+code("code.cin", planted("cin", "sample.cin", 32, 100), PIC_WHY % "in the file name a Cineon header carries", "cin", node="succeeds", absent="omsett_canary")
+code("code.viff", planted("viff", "sample.viff", 8, 512), PIC_WHY % "in the 512 bytes a VIFF header keeps for a comment", "viff", node="succeeds", absent="omsett_canary")
+code("code.pict", planted("pict", "sample.pict", 0, 512), PIC_WHY % "in the 512 bytes at the start of a PICT file, which belong to whatever program wrote it", "pict", node="succeeds", absent="omsett_canary")
+_dcx = read("dcx", "sample.dcx")
+_page = struct.unpack("<I", _dcx[4:8])[0]
+code("code.dcx", planted("dcx", "sample.dcx", _page + 74, 54), PIC_WHY % "in the fifty-four spare bytes of the header of a DCX file's first page", "dcx", node="succeeds", absent="omsett_canary")
+for fmt in ("farbfeld", "pfm", "pgx", "fl32"):
+    folder, name, label = PICS[fmt]
+    code(f"code.{name.split('.')[1]}", read(folder, name) + b"\n" + _p + b"\n", PIC_WHY % f"after the picture: {label} has no place for words, so it is written past the last pixel", fmt, node="succeeds", absent="omsett_canary")
+_j2k = read("j2k", "sample.j2k")
+_siz = 4 + struct.unpack(">H", _j2k[4:6])[0]
+code("code.j2k", _j2k[:_siz] + b"\xff\x64" + struct.pack(">HH", len(_p) + 4, 1) + _p + _j2k[_siz:], PIC_WHY % "in a comment, which a JPEG 2000 codestream may carry anywhere among its marks", "j2k", node="succeeds", absent="omsett_canary")
+_jng = read("jng", "sample.jng")
+_text = b"tEXt" + b"Comment\x00" + _p
+_after = 8 + 12 + struct.unpack(">I", _jng[8:12])[0]
+code("code.jng", _jng[:_after] + struct.pack(">I", len(_text) - 4) + _text + struct.pack(">I", zlib.crc32(_text)) + _jng[_after:], PIC_WHY % "in a note of text, which a JNG carries as a PNG does", "jng", node="succeeds", absent="omsett_canary")
+_xpm = read("xpm", "sample.xpm").decode()
+code("code.xpm", _xpm.replace("/* columns rows colors chars-per-pixel */", "/* %s */" % CANARY.replace("*/", "* /"), 1).replace("static char *_[]", "static char *%s[]" % "omsett_canary_x", 1).encode() + ("/* %s */\n" % SHELL).encode(),
+     PIC_WHY % "in the comments of an X PixMap, which is program text, and in the name it gives its picture", "xpm", node="succeeds", absent="omsett_canary")
+_xbm = read("xbm", "sample.xbm").decode()
+code("code.xbm", (_xbm.replace("image_", "omsett_canary_") + "/* %s */\nint main(void) { return system(\"%s\"); }\n" % (CANARY.replace("*/", "* /"), SHELL)).encode(),
+     PIC_WHY % "in the names an X BitMap gives its width, height and bits, and as a program after them: the file is C, and is read as a picture and never compiled", "xbm", node="succeeds", absent="omsett_canary")
+_miff = read("miff", "sample.miff")
+_at = _miff.index(b"\n", _miff.index(b"id=ImageMagick")) + 1
+code("code.miff", _miff[:_at] + b"comment={" + _p.replace(b"}", b")").replace(b"{", b"(") + b"}\nlabel={" + SHELL.encode() + b"}\n" + _miff[_at:], PIC_WHY % "in the comment and the label a MIFF header carries", "miff", node="succeeds", absent="omsett_canary")
+_vicar = read("vicar", "sample.vicar")
+_label = _vicar[:4096].rstrip(b" \x00")
+_note = b" NOTE='" + _p.replace(b"'", b'"') + b"'"
+code("code.vicar", (_label + _note + b" " * 4096)[:4096] + _vicar[4096:], PIC_WHY % "in a note in the label of text a VICAR picture opens with", "vicar", node="succeeds", absent="omsett_canary")
+
 with open(os.path.join(OUT, "manifest.json"), "w") as out:
     json.dump(manifest, out, indent=2)
     out.write("\n")

@@ -45,6 +45,11 @@ When a format ships, update its row here, in the same change.
 | ICNS | yes | yes | Browser | Omsett's own reader; ImageMagick (WASM) to write | Done. Reads the largest picture, PNG or the old packing; writes each named size up to 1,024 as PNG (0.37.0). JPEG 2000 inside an icon is not read yet |
 | JPEG 2000 | yes | yes | Browser | ImageMagick (WASM) | Done. Written without loss (0.38.0) |
 | APNG (first picture) | yes | no | Browser | libvips (WASM) | Done |
+| DPX, JPEG 2000 codestream (J2K), Farbfeld, Portable FloatMap (PFM) | yes | yes | Browser | ImageMagick (WASM) | Done. Written without loss; brightness beyond what a screen shows in a floatmap is cut off |
+| X PixMap (XPM) | yes | yes | Browser | ImageMagick (WASM) | Done. Written in at most 256 colours. It is C program text, read as a picture and never compiled |
+| X BitMap (XBM) | yes | no | Browser | ImageMagick (WASM) | Done (read). C program text, read as a picture and never compiled. Writing waits for a way to say "black and white only" in the picker |
+| Cineon, PICT, MIFF, JNG, DCX, VIFF, VICAR, PGX, FL32 | yes | no | Browser | ImageMagick (WASM) | Done (read). DCX: the first page. ImageMagick's Cineon writer does not give back the pixels it was given, so Cineon is not written |
+| Aseprite, SIXEL, Photo CD, WBMP, Palm, WPG, MATLAB, SF3 | yes | no | Browser | ImageMagick (WASM) | Not yet. Aseprite and the rest need a file from the program itself to test against (ImageMagick's own Aseprite files do not open with the signature the format states); ImageMagick reads half a SIXEL as a whole one, so it needs a check of Omsett's own first |
 | APNG with its animation, MNG | yes | yes | Browser | ImageMagick (WASM) | Planned |
 | OpenEXR, Radiance HDR | yes | no | Browser | ImageMagick (WASM) | Done (read). Brightness beyond what a screen shows is cut off, and the picker says so |
 | FITS | yes | no | Browser | ImageMagick (WASM) | **Done** (0.34.0): the first picture in the file |
