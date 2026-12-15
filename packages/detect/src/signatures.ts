@@ -291,9 +291,20 @@ function xText(bytes: Uint8Array): Sniffed | null {
   return bitmap ? { ext: 'xbm', mime: 'image/x-xbitmap', dimensions: sized(Number(bitmap[1]), Number(bitmap[2])) } : null
 }
 
+/** Olympus raw: a TIFF in all but its mark, which is "RO" or "RS" (or "OR" where its numbers are written high byte first). */
+function orf(bytes: Uint8Array): Sniffed | null {
+  const mark = ascii(bytes, 0, 4)
+  return mark === 'IIRO' || mark === 'IIRS' || mark === 'MMOR' ? { ext: 'orf', mime: 'image/x-olympus-orf', dimensions: null } : null
+}
+
+/** Canon's first raw format: "II", the length of its header, and the words HEAPCCDR. */
+function crw(bytes: Uint8Array): Sniffed | null {
+  return ascii(bytes, 0, 2) === 'II' && ascii(bytes, 6, 14) === 'HEAPCCDR' ? { ext: 'crw', mime: 'image/x-canon-crw', dimensions: null } : null
+}
+
 /** Strongest signatures first; TGA, which has none, last. */
 export function sniff(bytes: Uint8Array): Sniffed | null {
-  for (const test of [qoi, exr, ras, dds, fits, au, tta, rf64, w64, hdr, sgi, dpx, cin, farbfeld, jng, miff, viff, vicar, dcx, fl32, pfm, pgx, xText, pict, pnm, pcx, tga]) {
+  for (const test of [orf, crw, qoi, exr, ras, dds, fits, au, tta, rf64, w64, hdr, sgi, dpx, cin, farbfeld, jng, miff, viff, vicar, dcx, fl32, pfm, pgx, xText, pict, pnm, pcx, tga]) {
     const found = test(bytes)
     if (found) return found
   }

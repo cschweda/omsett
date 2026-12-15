@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { formatById, registry } from '@omsett/registry'
 import { describe, expect, it } from 'vitest'
+import fetched from './_fetched/samples.json'
 
 /** Formats that are text are attacked by the trap files, where what matters is what the text says. */
 const TEXT = new Set(['data', 'subtitle', 'text', 'screenplay'])
@@ -24,6 +25,18 @@ const TEXT = new Set(['data', 'subtitle', 'text', 'screenplay'])
 const BINARY_DATA = ['xlsx', 'xls', 'drafter']
 /** A conversion that has not come back in this long is counted as never coming back. */
 const HANG_MS = 45_000
+
+/**
+ * Camera raw samples are fetched, several megabytes each, and develop into pictures of several
+ * million pixels: damaging one a few hundred ways and converting each takes minutes, where
+ * every other format takes seconds. So those are fuzzed apart, in jobs of their own in CI
+ * (`pnpm test:fuzz-raw`, with OMSETT_FUZZ_FETCHED naming which, or "all"), in every third way.
+ * An ordinary run shows them as skipped, and a run of those skips the rest.
+ */
+const FETCHED = new Set(fetched.map((sample) => sample.format))
+const asked = process.env.OMSETT_FUZZ_FETCHED?.split(',').map((id) => id.trim()).filter(Boolean)
+const fuzzedHere = (id: string) => (asked ? FETCHED.has(id) && (asked.includes('all') || asked.includes(id)) : !FETCHED.has(id))
+const EVERY_FETCHED = 3
 
 const formats = [...new Set(registry.capabilities.flatMap((capability) => capability.reads))]
   .map((id) => formatById(registry, id)!)
@@ -41,7 +54,7 @@ interface Line {
 /** Run the child from `first`, and return its lines once it stops, is stopped, or dies. */
 async function run(format: string, first: number, log: string): Promise<{ lines: Line[]; hung: boolean }> {
   const child = spawn('pnpm', ['exec', 'vitest', 'run'], {
-    env: { ...process.env, OMSETT_FUZZ_FORMAT: format, OMSETT_FUZZ_FIRST: String(first), OMSETT_FUZZ_LOG: log },
+    env: { ...process.env, OMSETT_FUZZ_FORMAT: format, OMSETT_FUZZ_FIRST: String(first), OMSETT_FUZZ_LOG: log, OMSETT_FUZZ_EVERY: String(FETCHED.has(format) ? EVERY_FETCHED : 1) },
     stdio: 'ignore',
   })
   const read = async (): Promise<Line[]> =>
@@ -75,7 +88,8 @@ describe('overflow fuzzing', () => {
   })
 
   for (const format of formats) {
-    it.concurrent(
+    const test = fuzzedHere(format.id) ? it.concurrent : it.skip
+    test(
       `${format.name}: every damaged file is refused or converts to a real file`,
       async () => {
         const dir = await mkdtemp(join(tmpdir(), 'omsett-fuzz-'))
@@ -101,6 +115,7 @@ describe('overflow fuzzing', () => {
           console.log(`[fuzz] ${format.id}: ${total} variants ${JSON.stringify(outcomes)}${killers.length ? ` engine restarted ${killers.length}×` : ''}`)
 
           expect(total, 'the run finished').toBeGreaterThan(100)
+          expect(lines.filter((line) => line.outcome).length, 'ways the file was damaged and tried').toBeGreaterThan(100)
           expect(hangs, 'a conversion never came back').toEqual([])
           // A result that is not the format asked for, or something thrown that is not an error.
           expect(Object.keys(outcomes).filter((outcome) => !['not-recognised', 'refused-by-size', 'refused', 'converted'].includes(outcome))).toEqual([])

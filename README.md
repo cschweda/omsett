@@ -29,11 +29,11 @@ Omsett is a free, open-source file converter. Every conversion runs in your brow
 <!-- facts:start -->
 <!-- Generated from the registry by `pnpm readme:facts`. Do not edit by hand. -->
 
-**125 formats, 446 conversions**, every one of them run in your browser, on your device, and tested against 928 files made on purpose to be broken, hostile or dishonest. How many tests there are today is on the site's [Trust](https://omsett.com/trust) page, counted at every build.
+**133 formats, 454 conversions**, every one of them run in your browser, on your device, and tested against 948 files made on purpose to be broken, hostile or dishonest. How many tests there are today is on the site's [Trust](https://omsett.com/trust) page, counted at every build.
 
 | Kind | Converts to and from | Reads only |
 | --- | --- | --- |
-| Pictures | WebP, JPEG, PNG, AVIF, GIF, TIFF, JPEG XL, BMP, TGA, QOI, Netpbm, ICO, ICNS, CUR, JPEG 2000, DDS, DPX, JPEG 2000 codestream, Farbfeld, Portable FloatMap, X PixMap | HEIC, Animated PNG, PSD, PSB, OpenEXR, Radiance HDR, FITS, DICOM, DNG, PCX, SGI, Sun Raster, Cineon, X BitMap, PICT, MIFF, JNG, DCX, VIFF, VICAR, PGX, FL32 |
+| Pictures | WebP, JPEG, PNG, AVIF, GIF, TIFF, JPEG XL, BMP, TGA, QOI, Netpbm, ICO, ICNS, CUR, JPEG 2000, DDS, DPX, JPEG 2000 codestream, Farbfeld, Portable FloatMap, X PixMap | HEIC, Animated PNG, PSD, PSB, OpenEXR, Radiance HDR, FITS, DICOM, DNG, PCX, SGI, Sun Raster, Cineon, X BitMap, PICT, MIFF, JNG, DCX, VIFF, VICAR, PGX, FL32, Canon CR2, Canon CR3, Canon CRW, Nikon NEF, Sony ARW, Fujifilm RAF, Olympus ORF, Panasonic RW2 |
 | Drawings | — | SVG, SVGZ |
 | Documents | DOCX, ODT, RTF | DOC |
 | Presentations | — | PPTX, PPT, ODP |

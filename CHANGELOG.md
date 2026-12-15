@@ -87,8 +87,18 @@ pictures now come through to Markdown, the pictures in a folder beside it.
   and the picker says so. Each is known by its contents, states its
   size before it is decoded, and is refused where it stops short of the picture it promises.
 
+- **Camera raw files.** Canon (CR2, CR3 and the older CRW), Nikon (NEF), Sony (ARW), Fujifilm
+  (RAF), Olympus (ORF) and Panasonic (RW2, and Leica's RWL) raw files are developed, the right
+  way up, and become any picture Omsett writes. They are developed with standard settings, so
+  colours may differ a little from the camera's own picture. A raw file that stops short is
+  refused: the decoder alone would have filled the gap with nothing and called it whole.
+
 ### Fixed
 
+- **A large TIFF was not recognised.** Many programs write a TIFF with its list of contents
+  after the picture, and in any picture over half a megabyte that put it past the part of the
+  file Omsett read to say what a file is. Such a TIFF was called unknown, Omsett's own large
+  TIFFs included. The list is now read from where the file says it is.
 - **A table inside a table's cell** came out as its bare text, with `&#xA;` where its rows met.
   Each of its rows is now one line of the cell, its cells kept apart by a bar.
 - **A list item whose words are all hidden** came out as an empty bullet. It is left out, as

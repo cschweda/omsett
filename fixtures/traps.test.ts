@@ -9,6 +9,10 @@ import { createNodeEngines } from '@omsett/engines/node'
 import { createRouter, deriveEdges, formatById, registry, switches, type Format } from '@omsett/registry'
 import { afterEach, describe, expect, it } from 'vitest'
 import manifest from './_traps/manifest.json'
+import fetched from './_fetched/samples.json'
+
+/** The size each fetched camera raw sample develops into, which its header does not state. */
+const DEVELOPS = new Map(fetched.map((sample) => [sample.format, sample.develops]))
 
 const engines = createNodeEngines()
 const router = createRouter(registry)
@@ -152,8 +156,10 @@ describe('trap files', () => {
         // Markdown and Fountain are known by name alone, so for those two the name is given.
         const after = await detect(outputs[0]!.blob, registry.formats, KNOWN_BY_NAME.has(to.id) ? outputs[0]!.name : undefined)
         expect(after.kind === 'known' && after.format.id, `output is really ${to.name}`).toBe(to.id)
+        // A camera raw file does not state the size it develops into; a trap cut from a fetched
+        // sample is held to the size written down for that sample.
         expect(after.kind === 'known' && after.dimensions, 'output keeps the declared size').toEqual(
-          found.dimensions,
+          found.dimensions ?? (trap.fetched ? DEVELOPS.get(from.id) : null) ?? null,
         )
         if (trap.absent) {
           // What was hidden in the input's metadata must not have been carried across.

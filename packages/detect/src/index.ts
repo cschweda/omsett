@@ -4,6 +4,7 @@ import { HEADER_BYTES, readDimensions, type Dimensions } from './dimensions'
 import { officeKind } from './cfb'
 import { gunzip } from './gzip'
 import { readIcns } from './icns'
+import { hasEntry, holdsSensorPicture, isTiff, tiffMaker } from './raw'
 import { sniff } from './signatures'
 import { svgDimensions, svgRoot } from './svg'
 import { isTarHeader } from './tar'
@@ -76,6 +77,29 @@ export async function detect(blob: Blob, formats: Format[], name?: string): Prom
     // Photoshop's large-document format opens with the same four letters as a PSD; the number
     // after them is 2 where a PSD's is 1.
     if (found?.ext === 'psd' && head[4] === 0 && head[5] === 2) found = { ext: 'psb', mime: 'image/vnd.adobe.photoshop' }
+    // A TIFF keeps its list of entries wherever its writer liked, and many put it after the
+    // picture: past the part of the file read here, in any picture of some size. The library
+    // then says nothing. The list is read from where the file says it is, and set down as if
+    // it came first, which is all the size and the kind of TIFF are read from.
+    if (!found && isTiff(head)) {
+      const little = head[0] === 0x49
+      const at = new DataView(head.buffer, head.byteOffset, head.byteLength).getUint32(4, little)
+      if (at >= 8 && at + 2 > head.length && at < blob.size) {
+        const list = new Uint8Array(await blob.slice(at, at + 64 * 1024).arrayBuffer())
+        const moved = new Uint8Array(8 + list.length)
+        moved.set(head.subarray(0, 4))
+        new DataView(moved.buffer).setUint32(4, 8, little)
+        moved.set(list, 8)
+        // An entry numbered 50706 is the version of DNG a file is written to; no other TIFF has it.
+        found = hasEntry(moved, 50706) ? { ext: 'dng', mime: 'image/x-adobe-dng' } : { ext: 'tif', mime: 'image/tiff' }
+        // A DNG's size is among lists this one names, which were not read: it is left unknown.
+        dimensions = found.ext === 'tif' ? readDimensions('tif', moved) : null
+      }
+    }
+    // A Nikon raw file is a TIFF, and some are all the library can call one. Read as a TIFF it
+    // would give its thumbnail. The maker's name, and a picture stored as a sensor records it
+    // among the lists the first one names, say which it is.
+    if (found?.ext === 'tif' && tiffMaker(head).startsWith('NIKON') && holdsSensorPicture(head)) found = { ext: 'nef', mime: 'image/x-nikon-nef' }
     const sniffed = found ? null : sniff(head)
     if (sniffed && !(plain && !WRITTEN_AS_TEXT.has(sniffed.ext))) {
       found = sniffed

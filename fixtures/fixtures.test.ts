@@ -5,10 +5,14 @@ import { engineInfo } from '@omsett/engines'
 import { createNodeEngines } from '@omsett/engines/node'
 import { deriveEdges, engineIds, everything, formatById, registry, writtenSize } from '@omsett/registry'
 import { describe, expect, it } from 'vitest'
+import fetched from './_fetched/samples.json'
 
 const nodeEngines = createNodeEngines()
 // The few conversions that depend on what a sample holds, and the exact words each is refused
 // in when it holds the other thing. Every conversion must still succeed for at least one sample.
+/** The size each fetched camera raw sample develops into, which its header does not state. */
+const DEVELOPS = new Map(fetched.map((sample) => [sample.format, sample.develops]))
+
 const UNWRAPS_TO_THE_OTHER = [
   // A web font unwraps to TTF or to OTF, whichever its outlines are.
   'This font has PostScript outlines, so it unwraps to OTF, not TTF. Choose OTF.',
@@ -126,9 +130,11 @@ describe('fixtures through every Node-capable engine', () => {
           // so for those two the name is given.
           const after = await detect(output.blob, registry.formats, KNOWN_BY_NAME.has(to.id) ? output.name : undefined)
           expect(after.kind === 'known' && after.format.id).toBe(to.id)
-          expect(after.kind === 'known' && after.dimensions).toEqual(
-            writtenSize(candidate.defaultOptions, before.kind === 'known' ? before.dimensions : null),
-          )
+          // A camera raw file does not state the size of the picture it develops into: how much
+          // of the sensor's edge is left off is the developer's knowledge, not the file's. For
+          // those samples the size is the one written down beside where each is fetched from.
+          const source = (before.kind === 'known' ? before.dimensions : null) ?? DEVELOPS.get(from.id) ?? null
+          expect(after.kind === 'known' && after.dimensions).toEqual(writtenSize(candidate.defaultOptions, source))
           expect(output.blob.size, 'output is not empty').toBeGreaterThan(0)
         }
         expect(converted, 'at least one sample converts').toBeGreaterThan(0)
