@@ -10,8 +10,6 @@
   },
   "scripts": {
     "dev": "pnpm --filter web dev",
-    "dev:lan": "pnpm --filter web dev:lan",
-    "dev:lan:https": "pnpm --filter web dev:lan:https",
     "build": "pnpm --filter web generate && pnpm --filter web write-headers",
     "samples:fetch": "node fixtures/_tools/fetch-samples.mjs",
     "test": "node fixtures/_tools/fetch-samples.mjs && vitest run",
