@@ -48,7 +48,7 @@ export default defineNuxtConfig({
   $development: {
     routeRules: { '/**': { headers: isolation } },
     // `.local` lets another device on the network reach the dev server by this machine's name
-    // (pnpm dev:lan); by IP address it is allowed anyway.
+    // (when started with --host for a LAN session); by IP address it is allowed anyway.
     vite: { server: { headers: isolation, allowedHosts: ['.local'] } },
     // While developing, the accessibility checker named in site.env is offered as it is on the
     // site, and reached the same way: through this server, which passes it on. (Visits are
