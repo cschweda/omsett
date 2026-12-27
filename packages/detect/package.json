@@ -8,6 +8,6 @@
   "scripts": { "typecheck": "tsc --noEmit -p tsconfig.json" },
   "dependencies": {
     "@omsett/registry": "workspace:*",
-    "file-type": "22.3.0"
+    "file-type": "22.4.0"
   }
 }
